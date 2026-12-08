@@ -1816,6 +1816,7 @@ export type Database = {
           area_m2: number | null
           bathrooms: number | null
           bedrooms: number | null
+          block_number: string | null
           broker_id: string | null
           capture_notes: string | null
           capture_partner_id: string | null
@@ -1832,8 +1833,10 @@ export type Database = {
           furnished: boolean | null
           id: string
           latitude: number | null
+          length_m: number | null
           listing_purpose: string
           longitude: number | null
+          lot_number: string | null
           neighborhood: string | null
           owner_address: string | null
           owner_cpf: string | null
@@ -1843,6 +1846,12 @@ export type Database = {
           parking_spaces: number | null
           planned_furniture: boolean | null
           price: number | null
+          registry_book: string | null
+          registry_issue_date: string | null
+          registry_number: string | null
+          registry_office: string | null
+          registry_pages: string | null
+          registry_region: string | null
           rental_max_price: number | null
           rental_min_price: number | null
           sale_max_price: number | null
@@ -1851,11 +1860,13 @@ export type Database = {
           status: Database["public"]["Enums"]["property_status"]
           suites: number | null
           title: string | null
+          total_area_m2: number | null
           tour_url: string | null
           trade_notes: string | null
           type: Database["public"]["Enums"]["property_type"]
           updated_at: string
           video_url: string | null
+          width_m: number | null
           workflow_status: string
           wp_post_id: number | null
           wp_synced_at: string | null
@@ -1870,6 +1881,7 @@ export type Database = {
           area_m2?: number | null
           bathrooms?: number | null
           bedrooms?: number | null
+          block_number?: string | null
           broker_id?: string | null
           capture_notes?: string | null
           capture_partner_id?: string | null
@@ -1886,8 +1898,10 @@ export type Database = {
           furnished?: boolean | null
           id?: string
           latitude?: number | null
+          length_m?: number | null
           listing_purpose?: string
           longitude?: number | null
+          lot_number?: string | null
           neighborhood?: string | null
           owner_address?: string | null
           owner_cpf?: string | null
@@ -1897,6 +1911,12 @@ export type Database = {
           parking_spaces?: number | null
           planned_furniture?: boolean | null
           price?: number | null
+          registry_book?: string | null
+          registry_issue_date?: string | null
+          registry_number?: string | null
+          registry_office?: string | null
+          registry_pages?: string | null
+          registry_region?: string | null
           rental_max_price?: number | null
           rental_min_price?: number | null
           sale_max_price?: number | null
@@ -1905,11 +1925,13 @@ export type Database = {
           status?: Database["public"]["Enums"]["property_status"]
           suites?: number | null
           title?: string | null
+          total_area_m2?: number | null
           tour_url?: string | null
           trade_notes?: string | null
           type: Database["public"]["Enums"]["property_type"]
           updated_at?: string
           video_url?: string | null
+          width_m?: number | null
           workflow_status?: string
           wp_post_id?: number | null
           wp_synced_at?: string | null
@@ -1923,6 +1945,7 @@ export type Database = {
           area_m2?: number | null
           bathrooms?: number | null
           bedrooms?: number | null
+          block_number?: string | null
           broker_id?: string | null
           capture_notes?: string | null
           capture_partner_id?: string | null
@@ -1939,8 +1962,10 @@ export type Database = {
           furnished?: boolean | null
           id?: string
           latitude?: number | null
+          length_m?: number | null
           listing_purpose?: string
           longitude?: number | null
+          lot_number?: string | null
           neighborhood?: string | null
           owner_address?: string | null
           owner_cpf?: string | null
@@ -1950,6 +1975,12 @@ export type Database = {
           parking_spaces?: number | null
           planned_furniture?: boolean | null
           price?: number | null
+          registry_book?: string | null
+          registry_issue_date?: string | null
+          registry_number?: string | null
+          registry_office?: string | null
+          registry_pages?: string | null
+          registry_region?: string | null
           rental_max_price?: number | null
           rental_min_price?: number | null
           sale_max_price?: number | null
@@ -1958,11 +1989,13 @@ export type Database = {
           status?: Database["public"]["Enums"]["property_status"]
           suites?: number | null
           title?: string | null
+          total_area_m2?: number | null
           tour_url?: string | null
           trade_notes?: string | null
           type?: Database["public"]["Enums"]["property_type"]
           updated_at?: string
           video_url?: string | null
+          width_m?: number | null
           workflow_status?: string
           wp_post_id?: number | null
           wp_synced_at?: string | null
@@ -2030,10 +2063,12 @@ export type Database = {
       property_inspections: {
         Row: {
           assigned_broker_id: string | null
+          calendar_event_url: string | null
           contact_notes: string | null
           created_at: string
           id: string
           property_id: string
+          reminder_minutes: number
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -2045,10 +2080,12 @@ export type Database = {
         ComputedFields: never
         Insert: {
           assigned_broker_id?: string | null
+          calendar_event_url?: string | null
           contact_notes?: string | null
           created_at?: string
           id?: string
           property_id: string
+          reminder_minutes?: number
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2059,10 +2096,12 @@ export type Database = {
         }
         Update: {
           assigned_broker_id?: string | null
+          calendar_event_url?: string | null
           contact_notes?: string | null
           created_at?: string
           id?: string
           property_id?: string
+          reminder_minutes?: number
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2774,6 +2813,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_access_broker: {
+        Args: { _broker_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_access_client: {
+        Args: { _client_id: string; _user_id: string }
+        Returns: boolean
+      }
+      can_access_property: {
+        Args: { _property_id: string; _user_id: string }
+        Returns: boolean
+      }
       can_access_rental_contract: {
         Args: { _contract_id: string; _user_id: string }
         Returns: boolean

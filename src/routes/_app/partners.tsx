@@ -39,6 +39,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { translatedErrorMessage } from "@/lib/error-messages";
+import { normalizeRegistrationInput } from "@/lib/registration-input";
 import {
   composeAddress,
   lookupCepAddress,
@@ -136,7 +137,10 @@ function PartnersPage() {
 
   async function save() {
     if (!editing.full_name?.trim()) return toast.error("Informe o nome do parceiro");
-    const payload = { ...editing, address: composeAddress(editing) };
+    let validated;
+    try { validated = normalizeRegistrationInput(editing); }
+    catch (error) { return toast.error(translatedErrorMessage(error)); }
+    const payload = { ...validated, address: composeAddress(editing) };
     delete payload.id;
     delete payload.created_at;
     delete payload.updated_at;
@@ -144,7 +148,7 @@ function PartnersPage() {
     const query = editing.id
       ? supabase.from("capture_partners").update(payload).eq("id", editing.id)
       : supabase.from("capture_partners").insert(payload);
-    const { error } = await query;
+    const { error } = await query.select("id").single();
     if (error)
       return toast.error(translatedErrorMessage(error, "Nao foi possivel salvar o parceiro."));
     toast.success(editing.id ? "Parceiro atualizado" : "Parceiro cadastrado");

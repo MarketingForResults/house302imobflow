@@ -25,6 +25,7 @@ import { Trash2, Upload, Star, ArrowLeft } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { EntityDocuments } from "@/components/entity-documents";
 import { translatedErrorMessage } from "@/lib/error-messages";
+import { normalizeRegistrationInput } from "@/lib/registration-input";
 
 export const Route = createFileRoute("/_app/properties/$id")({ component: PropertyEdit });
 
@@ -409,8 +410,11 @@ function PropertyEdit() {
   }
 
   async function save() {
+    let validated;
+    try { validated = normalizeRegistrationInput(form); }
+    catch (error) { return toast.error(translatedErrorMessage(error)); }
     setSaving(true);
-    const payload = normalizePropertyPayload(form);
+    const payload = normalizePropertyPayload(validated);
 
     if (isNew) {
       const {

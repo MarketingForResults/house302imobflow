@@ -11,6 +11,7 @@ import { CopyableInput } from "@/components/copyable-input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { translatedErrorMessage } from "@/lib/error-messages";
+import { normalizeRegistrationInput } from "@/lib/registration-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -96,8 +97,11 @@ function BrokersPage() {
     if (!form.full_name) return toast.error("Informe o nome");
     if (form.registration_status === "regular" && !form.creci?.trim())
       return toast.error("Informe o numero do registro CRECI");
+    let validated;
+    try { validated = normalizeRegistrationInput(form); }
+    catch (error) { return toast.error(translatedErrorMessage(error)); }
     const normalizedForm = {
-      ...form,
+      ...validated,
       address: composeAddress(form),
       creci: form.registration_status === "irregular" ? null : form.creci,
       commission_pct: form.commission_pct === "" ? null : form.commission_pct,
@@ -105,11 +109,11 @@ function BrokersPage() {
 
     if (isEdit) {
       const { id, created_at, updated_at, ...patch } = normalizedForm;
-      const { error } = await supabase.from("brokers").update(patch).eq("id", id);
+      const { error } = await supabase.from("brokers").update(patch).eq("id", id).select("id").single();
       if (error) return toast.error(translatedErrorMessage(error, "Nao foi possivel atualizar o corretor."));
       toast.success("Corretor atualizado");
     } else {
-      const { error } = await supabase.from("brokers").insert(normalizedForm);
+      const { error } = await supabase.from("brokers").insert(normalizedForm).select("id").single();
       if (error) return toast.error(translatedErrorMessage(error, "Nao foi possivel cadastrar o corretor."));
       toast.success("Corretor cadastrado");
     }
@@ -119,7 +123,8 @@ function BrokersPage() {
   }
 
   async function toggleActive(id: string, active: boolean) {
-    await supabase.from("brokers").update({ active }).eq("id", id);
+    const { error } = await supabase.from("brokers").update({ active }).eq("id", id).select("id").single();
+    if (error) return toast.error(translatedErrorMessage(error, "Não foi possível atualizar o corretor."));
     qc.invalidateQueries({ queryKey: ["brokers"] });
   }
 

@@ -44,7 +44,7 @@ export function translatedErrorMessage(error: unknown, fallback = "Nao foi possi
   } else if (text.includes("row-level security") || text.includes("violates rls")) {
     message = "Permissao negada pelas regras de seguranca do banco de dados.";
   } else if (text.includes("schema cache") || text.includes("could not find")) {
-    message = "O Supabase ainda nao atualizou a estrutura necessaria. Aplique as migrations e tente novamente.";
+    message = "Não foi possível salvar porque um campo do cadastro está indisponível. Seus dados permanecem no formulário; tente novamente.";
   } else if (text.includes("jwt") || text.includes("session") || text.includes("unauthorized")) {
     message = "Sua sessao expirou. Entre novamente.";
   } else if (text.includes("network") || text.includes("failed to fetch")) {

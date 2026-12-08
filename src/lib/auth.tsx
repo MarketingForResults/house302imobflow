@@ -19,7 +19,6 @@ interface AuthState {
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
-const OWNER_EMAILS = new Set(["house302imob@gmail.com"]);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -89,7 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const fetchedRoles = error ? [] : (data ?? []).map((r) => r.role as AppRole);
     if (fetchedRoles.length > 0) return fetchedRoles;
 
-    if (OWNER_EMAILS.has((user.email ?? "").toLowerCase())) return ["master", "admin"];
     return [];
   }
 

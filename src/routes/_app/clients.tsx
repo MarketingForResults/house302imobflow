@@ -8,8 +8,10 @@ import { EntityDocuments } from "@/components/entity-documents";
 import { PhoneInput } from "@/components/phone-input";
 import { PortalAccessManager } from "@/components/portal-access-manager";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/lib/auth";
 import { translatedErrorMessage } from "@/lib/error-messages";
+import { normalizeRegistrationInput } from "@/lib/registration-input";
 import { PageHeader } from "@/components/page-header";
 import { CopyableInput } from "@/components/copyable-input";
 import { Badge } from "@/components/ui/badge";
@@ -92,46 +94,15 @@ function legacyInterestType(interests: string[]) {
   return interests[0] ?? null;
 }
 
-function isSchemaCacheError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const current = error as {
-    code?: string | null;
-    message?: string | null;
-    details?: string | null;
-    hint?: string | null;
-  };
-  const text = [current.message, current.details, current.hint]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return (
-    current.code === "PGRST204" || text.includes("schema cache") || text.includes("could not find")
-  );
-}
-
 async function saveClientPayload(
   mode: "insert" | "update",
-  payload: Record<string, any>,
+  payload: Database['public']['Tables']['clients']['Insert'],
   id?: string,
 ) {
-  const execute = async (currentPayload: Record<string, any>) => {
-    if (mode === "update") {
-      return await (supabase as any).from("clients").update(currentPayload).eq("id", id);
-    }
-    return await (supabase as any).from("clients").insert(currentPayload);
-  };
-
-  const result = await execute(payload);
-  if (!isSchemaCacheError(result.error)) return { ...result, usedFallback: false };
-
-  const compatiblePayload = { ...payload };
-  delete compatiblePayload.contract_insurance_modalities;
-  delete compatiblePayload.guarantor_for_client_id;
-  if (Object.keys(compatiblePayload).length === Object.keys(payload).length) {
-    return { ...result, usedFallback: false };
-  }
-  const fallbackResult = await execute(compatiblePayload);
-  return { ...fallbackResult, usedFallback: !fallbackResult.error };
+  const query = mode === "update"
+    ? supabase.from("clients").update(payload).eq("id", id ?? "")
+    : supabase.from("clients").insert(payload);
+  return await query.select("id").single();
 }
 
 function ClientsPage() {
@@ -234,8 +205,11 @@ function ClientsPage() {
     const interests = currentInterests(form);
     const roles = currentRoles(form);
     if (!interests.length) return toast.error("Marque pelo menos um interesse");
+    let normalizedForm;
+    try { normalizedForm = normalizeRegistrationInput(form); }
+    catch (error) { return toast.error(translatedErrorMessage(error)); }
     const payloadBase = {
-      ...form,
+      ...normalizedForm,
       address: composeAddress(form),
       interest_types: interests,
       interest_type: legacyInterestType(interests),

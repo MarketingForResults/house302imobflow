@@ -1,6 +1,6 @@
 import "./lib/error-capture";
 
-import { updateAutentiqueSignatureFromWebhook } from "./lib/autentique/autentique.functions";
+import { updateAutentiqueSignatureFromWebhook } from "./lib/autentique/autentique-operations.server";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 

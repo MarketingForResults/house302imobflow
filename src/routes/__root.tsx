@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { AuthProvider } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 import { UiPreferencesProvider } from "@/lib/ui-preferences";
+import { translatedErrorMessage } from "@/lib/error-messages";
 
 function NotFoundComponent() {
   return (
@@ -43,7 +44,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold">Algo deu errado</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{error.message}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{translatedErrorMessage(error, "Não foi possível abrir esta página. Tente novamente.")}</p>
         <button
           onClick={() => {
             router.invalidate();
@@ -74,16 +75,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:title", content: "ImobiFlow CRM" },
       { property: "og:description", content: "CRM imobiliário com integração WordPress" },
       { name: "twitter:description", content: "CRM imobiliário com integração WordPress" },
-      {
-        property: "og:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6136728c-9ef2-4e4f-ab64-b8f49a72a541/id-preview-77e9dbf7--0e1d10ed-d078-4971-a485-28811df9ec3c.lovable.app-1778288726902.png",
-      },
-      {
-        name: "twitter:image",
-        content:
-          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6136728c-9ef2-4e4f-ab64-b8f49a72a541/id-preview-77e9dbf7--0e1d10ed-d078-4971-a485-28811df9ec3c.lovable.app-1778288726902.png",
-      },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:type", content: "website" },
     ],
