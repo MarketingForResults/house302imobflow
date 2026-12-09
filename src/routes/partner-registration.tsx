@@ -1,6 +1,8 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { normalizeRegistrationInput } from "@/lib/registration-input";
 import { CheckCircle2, Loader2, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -9,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PhoneInput } from "@/components/phone-input";
-import type { Database } from "@/integrations/supabase/types";
 import {
   composeAddress,
   lookupCepAddress,
@@ -24,6 +25,7 @@ import logo from "@/assets/logo-house302.png";
 import logoIcon from "@/assets/logo-house302-icon.png";
 
 export const Route = createFileRoute("/partner-registration")({
+  head: () => pageMetadata("Cadastro de parceiro", "Cadastro de parceiros e indicação de imóveis para a House 302."),
   component: PartnerRegistration,
 });
 
@@ -57,26 +59,6 @@ const EMPTY_FORM = {
   notes: "",
 };
 
-function createPublicRegistrationClient() {
-  const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
-  const SUPABASE_PUBLISHABLE_KEY =
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
-
-  if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
-    throw new Error("Supabase nao configurado para o formulario publico.");
-  }
-
-  return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-}
-
-const publicRegistrationSupabase = createPublicRegistrationClient();
-
 function composePrefixedAddress(form: typeof EMPTY_FORM, prefix: "property_") {
   return composeAddress({
     address: form[`${prefix}address`],
@@ -88,47 +70,6 @@ function composePrefixedAddress(form: typeof EMPTY_FORM, prefix: "property_") {
     city: form[`${prefix}city`],
     state: form[`${prefix}state`],
   });
-}
-
-function buildPartnerNotes(form: typeof EMPTY_FORM) {
-  const partnerAddress = composeAddress(form);
-  const propertyAddress = composePrefixedAddress(form, "property_");
-  const lines = [
-    form.notes && `Observacoes gerais: ${form.notes}`,
-    partnerAddress && `Endereco do parceiro: ${partnerAddress}`,
-    form.rg && `RG do parceiro: ${form.rg}`,
-    form.cnh && `CNH do parceiro: ${form.cnh}`,
-    "Imovel indicado:",
-    form.property_owner_name && `Proprietario/responsavel: ${form.property_owner_name}`,
-    form.property_owner_phone && `Telefone do proprietario: ${form.property_owner_phone}`,
-    form.property_owner_email && `E-mail do proprietario: ${form.property_owner_email}`,
-    propertyAddress && `Endereco do imovel indicado: ${propertyAddress}`,
-    form.property_notes && `Dados adicionais do imovel: ${form.property_notes}`,
-  ].filter(Boolean);
-
-  return lines.join("\n");
-}
-
-function getSupabaseErrorText(error: any) {
-  return [error?.code, error?.message, error?.details, error?.hint]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function isMissingColumnError(error: any) {
-  const text = getSupabaseErrorText(error);
-  return (
-    text.includes("pgrst204") ||
-    text.includes("schema cache") ||
-    text.includes("could not find") ||
-    text.includes("column")
-  );
-}
-
-function isMissingTableError(error: any) {
-  const text = getSupabaseErrorText(error);
-  return text.includes("42p01") || (text.includes("relation") && text.includes("does not exist"));
 }
 
 export function PartnerRegistration() {
@@ -193,65 +134,28 @@ export function PartnerRegistration() {
     );
     if (!canSubmit) return;
 
+    let validated;
+    try { validated = normalizeRegistrationInput(form); }
+    catch (error) { toast.error(translatedErrorMessage(error)); return; }
     setSaving(true);
     const payload = {
-      ...form,
+      ...validated,
       address: composeAddress(form),
       property_address: composePrefixedAddress(form, "property_"),
       active: false,
       registration_status: "pending",
     };
-    const { error } = await publicRegistrationSupabase.from("capture_partners").insert(payload);
-
-    if (error && isMissingColumnError(error)) {
-      const fallbackPayload = {
-        full_name: form.full_name,
-        cpf_cnpj: form.cpf_cnpj || null,
-        phone: form.phone,
-        email: form.email || null,
-        address: composeAddress(form) || null,
-        notes: buildPartnerNotes(form),
-        active: false,
-        registration_status: "pending",
-      };
-      const { error: fallbackError } = await publicRegistrationSupabase
-        .from("capture_partners")
-        .insert(fallbackPayload);
+    try {
+      const { error } = await supabase.from("capture_partners").insert(payload);
+      if (error) {
+        toast.error(translatedErrorMessage(error, "Não foi possível enviar seu cadastro. Tente novamente."));
+        return;
+      }
+    } catch (error) {
+      toast.error(translatedErrorMessage(error, "Não foi possível enviar seu cadastro. Tente novamente."));
+      return;
+    } finally {
       setSaving(false);
-
-      if (fallbackError) {
-        if (isMissingTableError(fallbackError)) {
-          toast.error("O cadastro de parceiros ainda precisa ser liberado no banco de dados.");
-          return;
-        }
-        toast.error(
-          translatedErrorMessage(
-            fallbackError,
-            "Nao foi possivel enviar seu cadastro. Tente novamente.",
-          ),
-        );
-        return;
-      }
-
-      toast.success(
-        "Cadastro enviado. Os detalhes extras foram salvos nas observacoes ate o banco ser atualizado.",
-      );
-      setForm(EMPTY_FORM);
-      setSent(true);
-      return;
-    }
-
-    setSaving(false);
-
-    if (error) {
-      if (isMissingTableError(error)) {
-        toast.error("O cadastro de parceiros ainda precisa ser liberado no banco de dados.");
-        return;
-      }
-      toast.error(
-        translatedErrorMessage(error, "Nao foi possivel enviar seu cadastro. Tente novamente."),
-      );
-      return;
     }
 
     setForm(EMPTY_FORM);

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -49,7 +50,8 @@ import { useAuth } from "@/lib/auth";
 import { calculateDiscount, formatDiscountLabel } from "@/lib/discounts";
 import { CONTRACT_INSURANCE_OPTIONS } from "@/lib/contract-insurance";
 
-export const Route = createFileRoute("/_app/rentals/")({ component: RentalsPage });
+export const Route = createFileRoute("/_app/rentals/")({
+  head: () => pageMetadata("Aluguéis", "Gestão de contratos, mensalidades e recibos House 302."), component: RentalsPage });
 
 type PaymentReceiptAttachment = {
   file_path: string;

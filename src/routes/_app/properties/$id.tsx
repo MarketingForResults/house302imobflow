@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- The property form includes fields added by Supabase migrations before generated types are refreshed. */
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -27,7 +28,8 @@ import { EntityDocuments } from "@/components/entity-documents";
 import { translatedErrorMessage } from "@/lib/error-messages";
 import { normalizeRegistrationInput } from "@/lib/registration-input";
 
-export const Route = createFileRoute("/_app/properties/$id")({ component: PropertyEdit });
+export const Route = createFileRoute("/_app/properties/$id")({
+  head: () => pageMetadata("Cadastro de imóvel", "Cadastro e atualização das informações de imóveis House 302."), component: PropertyEdit });
 
 const STATUS = ["available", "sold", "reserved", "negotiation", "rented"] as const;
 const TYPES = ["house", "apartment", "land", "lot", "commercial"] as const;

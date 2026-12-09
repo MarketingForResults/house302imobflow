@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -33,7 +34,8 @@ import {
   updateSecuritySettings,
 } from "@/lib/security.functions";
 
-export const Route = createFileRoute("/_app/security")({ component: SecurityPage });
+export const Route = createFileRoute("/_app/security")({
+  head: () => pageMetadata("Segurança", "Gestão de controles e auditoria de segurança House 302."), component: SecurityPage });
 
 const DEFAULT_SETTINGS = {
   id: true,

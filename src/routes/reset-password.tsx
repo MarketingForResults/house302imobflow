@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Building2, Eye, EyeOff, ShieldCheck } from "lucide-react";
@@ -9,7 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { translatedErrorMessage } from "@/lib/error-messages";
 
-export const Route = createFileRoute("/reset-password")({ component: ResetPasswordPage });
+export const Route = createFileRoute("/reset-password")({
+  head: () => pageMetadata("Redefinir senha", "Redefinição segura da senha de acesso à House 302."), component: ResetPasswordPage });
 
 const STRONG_PASSWORD_MESSAGE =
   "Use uma senha com pelo menos 10 caracteres, incluindo letra maiuscula, letra minuscula, numero e simbolo.";

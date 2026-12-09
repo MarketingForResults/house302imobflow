@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Homologation joins generated documents and uploaded attachments. */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -33,6 +34,7 @@ import { openEntityDocument } from "@/lib/entity-documents";
 import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_app/rentals/homologation")({
+  head: () => pageMetadata("Homologação de contratos", "Consulta aos documentos e homologação dos contratos de aluguel House 302."),
   component: HomologationPage,
 });
 

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChangeEvent, KeyboardEvent, useRef, useState } from "react";
@@ -63,7 +64,8 @@ import {
   X,
 } from "lucide-react";
 
-export const Route = createFileRoute("/_app/documents/templates")({ component: TemplatesPage });
+export const Route = createFileRoute("/_app/documents/templates")({
+  head: () => pageMetadata("Modelos de documentos", "Gestão dos modelos de documentos House 302."), component: TemplatesPage });
 
 function escapeHtml(value: string) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

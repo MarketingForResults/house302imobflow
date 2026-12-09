@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -50,7 +51,8 @@ import {
   maskRg,
 } from "@/lib/form-utils";
 
-export const Route = createFileRoute("/_app/partners")({ component: PartnersPage });
+export const Route = createFileRoute("/_app/partners")({
+  head: () => pageMetadata("Parceiros", "Cadastro e análise de parceiros House 302."), component: PartnersPage });
 
 const EMPTY = {
   full_name: "",

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,7 +30,8 @@ import {
 } from "@/lib/backups.functions";
 import { useEffect, useState } from "react";
 
-export const Route = createFileRoute("/_app/backups")({ component: BackupsPage });
+export const Route = createFileRoute("/_app/backups")({
+  head: () => pageMetadata("Backups", "Cópias de segurança dos registros House 302."), component: BackupsPage });
 
 const BACKUP_TABLES = [
   "profiles",

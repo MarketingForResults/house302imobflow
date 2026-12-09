@@ -1,8 +1,10 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute } from "@tanstack/react-router";
 import { LifeBuoy } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 
-export const Route = createFileRoute("/_app/support")({ component: SupportPage });
+export const Route = createFileRoute("/_app/support")({
+  head: () => pageMetadata("Suporte", "Atendimento aos usuários do sistema House 302."), component: SupportPage });
 
 function SupportPage() {
   return (

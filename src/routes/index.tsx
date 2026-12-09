@@ -1,8 +1,10 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Building2, ArrowRight, Zap, Shield, Layers } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  head: () => pageMetadata("Gestão imobiliária", "Gestão de imóveis, contratos e clientes da House 302."),
   component: Landing,
 });
 

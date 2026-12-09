@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,7 +18,8 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 
-export const Route = createFileRoute("/_app/properties/")({ component: PropertiesList });
+export const Route = createFileRoute("/_app/properties/")({
+  head: () => pageMetadata("Imóveis", "Consulta aos imóveis e etapas de captação House 302."), component: PropertiesList });
 
 const STATUS_LABEL: Record<string, string> = {
   available: "Disponível",

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -43,7 +44,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { translatedErrorMessage } from "@/lib/error-messages";
 
-export const Route = createFileRoute("/_app/inspections")({ component: InspectionsPage });
+export const Route = createFileRoute("/_app/inspections")({
+  head: () => pageMetadata("Vistorias", "Agendamento e registro dos pareceres de vistoria House 302."), component: InspectionsPage });
 
 const WORKFLOW_LABEL: Record<string, string> = {
   inspection_pending: "Aguardando agendamento",
@@ -181,43 +183,6 @@ function downloadIcs(property: any, inspection: any) {
   URL.revokeObjectURL(url);
 }
 
-function isSchemaCacheError(error: unknown) {
-  if (!error || typeof error !== "object") return false;
-  const current = error as {
-    code?: string | null;
-    message?: string | null;
-    details?: string | null;
-    hint?: string | null;
-  };
-  const text = [current.message, current.details, current.hint]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-  return (
-    current.code === "PGRST204" || text.includes("schema cache") || text.includes("could not find")
-  );
-}
-
-function schemaCacheText(error: unknown) {
-  if (!error || typeof error !== "object") return "";
-  const current = error as {
-    message?: string | null;
-    details?: string | null;
-    hint?: string | null;
-  };
-  return [current.message, current.details, current.hint]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function missingSchemaColumn(error: unknown, payload: Record<string, unknown>) {
-  const text = schemaCacheText(error);
-  return Object.keys(payload).find(
-    (key) => text.includes(`'${key}'`) || text.includes(`"${key}"`) || text.includes(key),
-  );
-}
-
 async function upsertInspection(
   payload: Record<string, unknown>,
   options: { select?: boolean } = {},
@@ -229,26 +194,7 @@ async function upsertInspection(
     return options.select ? await query.select("*").maybeSingle() : await query;
   };
 
-  const result = await run(payload);
-  if (!isSchemaCacheError(result.error)) return { ...result, usedFallback: false };
-
-  const compatiblePayload = { ...payload };
-  const fallbackColumns: string[] = [];
-  let currentResult = result;
-
-  while (isSchemaCacheError(currentResult.error)) {
-    const column = missingSchemaColumn(currentResult.error, compatiblePayload);
-    if (!column || column === "technical_notes" || column === "review_notes") break;
-    delete compatiblePayload[column];
-    fallbackColumns.push(column);
-    currentResult = await run(compatiblePayload);
-  }
-
-  return {
-    ...currentResult,
-    usedFallback: fallbackColumns.length > 0 && !currentResult.error,
-    fallbackColumns,
-  };
+  return await run(payload);
 }
 function InspectionsPage() {
   const qc = useQueryClient();

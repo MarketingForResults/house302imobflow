@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Client form mirrors nullable Supabase fields during incremental editing. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,8 @@ import {
 } from "@/lib/form-utils";
 import { CONTRACT_INSURANCE_OPTIONS } from "@/lib/contract-insurance";
 
-export const Route = createFileRoute("/_app/clients")({ component: ClientsPage });
+export const Route = createFileRoute("/_app/clients")({
+  head: () => pageMetadata("Clientes", "Cadastro e consulta de clientes House 302."), component: ClientsPage });
 
 const INTEREST_OPTIONS = [
   ["buy", "Compra"],

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -35,7 +36,8 @@ import {
   updateAppUserRole,
 } from "@/lib/users-admin.functions";
 
-export const Route = createFileRoute("/_app/users")({ component: UsersPage });
+export const Route = createFileRoute("/_app/users")({
+  head: () => pageMetadata("Usuários", "Gestão de usuários e permissões House 302."), component: UsersPage });
 
 const ROLE_OPTIONS: AppRole[] = [
   "master",

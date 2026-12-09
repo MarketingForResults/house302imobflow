@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
@@ -60,7 +61,8 @@ import { useAuth } from "@/lib/auth";
 import { translatedErrorMessage } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_app/finance")({ component: FinancePage });
+export const Route = createFileRoute("/_app/finance")({
+  head: () => pageMetadata("Financeiro", "Gestão financeira e consulta de lançamentos House 302."), component: FinancePage });
 
 const db = supabase as any;
 

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute } from "@tanstack/react-router";
 import { BookOpenText, FileText, LockKeyhole, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
@@ -6,7 +7,8 @@ import {
   SYSTEM_DOCUMENTATION_SECTIONS,
 } from "@/lib/system-documentation";
 
-export const Route = createFileRoute("/_app/system-docs")({ component: SystemDocsPage });
+export const Route = createFileRoute("/_app/system-docs")({
+  head: () => pageMetadata("Documentação", "Consulta à documentação dos processos House 302."), component: SystemDocsPage });
 
 function SystemDocsPage() {
   return (

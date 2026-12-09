@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Integration adapters use external payloads and legacy sync tables. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -60,7 +61,8 @@ import {
 } from "@/lib/integrations/integration-connections.functions";
 import { getAutentiqueConnectionStatus } from "@/lib/autentique/autentique.functions";
 
-export const Route = createFileRoute("/_app/integration")({ component: IntegrationPage });
+export const Route = createFileRoute("/_app/integration")({
+  head: () => pageMetadata("Integrações", "Gestão das conexões de serviços House 302."), component: IntegrationPage });
 
 const PLUGIN_PHP = `<?php
 /**

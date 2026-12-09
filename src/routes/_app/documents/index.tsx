@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Documents and signature tables are accessed through narrow UI adapters. */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -54,7 +55,8 @@ import {
   sendDocumentToAutentique,
 } from "@/lib/autentique/autentique.functions";
 
-export const Route = createFileRoute("/_app/documents/")({ component: DocumentsList });
+export const Route = createFileRoute("/_app/documents/")({
+  head: () => pageMetadata("Documentos", "Consulta e assinatura dos documentos House 302."), component: DocumentsList });
 
 type DeliveryMethod = "email" | "whatsapp" | "manual";
 

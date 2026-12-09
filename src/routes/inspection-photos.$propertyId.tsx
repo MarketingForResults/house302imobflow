@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, ImageIcon } from "lucide-react";
@@ -8,6 +9,7 @@ import { inspectionPhotoFolderName } from "@/lib/inspection-photos";
 import { translatedErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/inspection-photos/$propertyId")({
+  head: () => pageMetadata("Fotos da vistoria", "Consulta às fotos da vistoria de um imóvel da House 302."),
   component: InspectionPhotosPage,
 });
 

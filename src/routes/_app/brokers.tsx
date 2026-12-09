@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Broker form mirrors nullable Supabase fields during incremental editing. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,8 @@ import {
   maskRg,
 } from "@/lib/form-utils";
 
-export const Route = createFileRoute("/_app/brokers")({ component: BrokersPage });
+export const Route = createFileRoute("/_app/brokers")({
+  head: () => pageMetadata("Corretores", "Cadastro e consulta de corretores House 302."), component: BrokersPage });
 
 const EMPTY = { active: true, registration_status: "regular" } as any;
 

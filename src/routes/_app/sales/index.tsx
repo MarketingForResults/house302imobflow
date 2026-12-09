@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Sales tables are accessed through a narrow Supabase adapter. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -43,7 +44,8 @@ import { translatedErrorMessage } from "@/lib/error-messages";
 import { formatDateBR } from "@/lib/format-date";
 import { newReportPdf } from "@/lib/pdf-utils";
 
-export const Route = createFileRoute("/_app/sales/")({ component: SalesPage });
+export const Route = createFileRoute("/_app/sales/")({
+  head: () => pageMetadata("Contratos de venda", "Gestão de contratos e pagamentos de vendas House 302."), component: SalesPage });
 
 const db = supabase as any;
 const EMPTY_CONTRACT = {

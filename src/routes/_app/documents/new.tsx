@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -28,7 +29,8 @@ import { inspectionPhotosUrl } from "@/lib/inspection-photos";
 import { toast } from "sonner";
 import { ArrowLeft, Download } from "lucide-react";
 
-export const Route = createFileRoute("/_app/documents/new")({ component: NewDocumentPage });
+export const Route = createFileRoute("/_app/documents/new")({
+  head: () => pageMetadata("Gerar documento", "Geração de documentos vinculados a imóveis e clientes House 302."), component: NewDocumentPage });
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/page-metadata";
 /* eslint-disable @typescript-eslint/no-explicit-any -- Settings form mirrors nullable Supabase app_settings fields while generated types are stale. */
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -32,7 +33,8 @@ import {
   
 } from "@/lib/form-utils";
 
-export const Route = createFileRoute("/_app/settings")({ component: SettingsPage });
+export const Route = createFileRoute("/_app/settings")({
+  head: () => pageMetadata("Configurações", "Configurações institucionais e operacionais House 302."), component: SettingsPage });
 
 type InstitutionalPersonType = "juridica" | "fisica";
 
