@@ -9,48 +9,42 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as PartnerRegistrationRouteImport } from './routes/partner-registration'
-import { Route as PRouteImport } from './routes/p'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as InspectionPhotosPropertyIdRouteImport } from './routes/inspection-photos.$propertyId'
-import { Route as AppUsersRouteImport } from './routes/_app/users'
-import { Route as AppSystemDocsRouteImport } from './routes/_app/system-docs'
-import { Route as AppSupportRouteImport } from './routes/_app/support'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
-import { Route as AppSecurityRouteImport } from './routes/_app/security'
-import { Route as AppPartnersRouteImport } from './routes/_app/partners'
-import { Route as AppIntegrationRouteImport } from './routes/_app/integration'
-import { Route as AppInspectionsRouteImport } from './routes/_app/inspections'
-import { Route as AppFinanceRouteImport } from './routes/_app/finance'
-import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppClientsRouteImport } from './routes/_app/clients'
-import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as PRouteImport } from './routes/p'
+import { Route as PartnerRegistrationRouteImport } from './routes/partner-registration'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppBackupsRouteImport } from './routes/_app/backups'
-import { Route as AppSalesIndexRouteImport } from './routes/_app/sales/index'
-import { Route as AppRentalsIndexRouteImport } from './routes/_app/rentals/index'
-import { Route as AppPropertiesIndexRouteImport } from './routes/_app/properties/index'
+import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppClientsRouteImport } from './routes/_app/clients'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppFinanceRouteImport } from './routes/_app/finance'
+import { Route as AppInspectionsRouteImport } from './routes/_app/inspections'
+import { Route as AppIntegrationRouteImport } from './routes/_app/integration'
+import { Route as AppPartnersRouteImport } from './routes/_app/partners'
+import { Route as AppSecurityRouteImport } from './routes/_app/security'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
+import { Route as AppSystemDocsRouteImport } from './routes/_app/system-docs'
+import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as InspectionPhotosPropertyIdRouteImport } from './routes/inspection-photos.$propertyId'
 import { Route as AppDocumentsIndexRouteImport } from './routes/_app/documents/index'
-import { Route as AppRentalsHomologationRouteImport } from './routes/_app/rentals/homologation'
-import { Route as AppPropertiesIdRouteImport } from './routes/_app/properties/$id'
-import { Route as AppDocumentsTemplatesRouteImport } from './routes/_app/documents/templates'
 import { Route as AppDocumentsNewRouteImport } from './routes/_app/documents/new'
+import { Route as AppDocumentsTemplatesRouteImport } from './routes/_app/documents/templates'
+import { Route as AppPropertiesIndexRouteImport } from './routes/_app/properties/index'
+import { Route as AppPropertiesIdRouteImport } from './routes/_app/properties/$id'
+import { Route as AppRentalsIndexRouteImport } from './routes/_app/rentals/index'
+import { Route as AppRentalsHomologationRouteImport } from './routes/_app/rentals/homologation'
+import { Route as AppSalesIndexRouteImport } from './routes/_app/sales/index'
 
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PartnerRegistrationRoute = PartnerRegistrationRouteImport.update({
-  id: '/partner-registration',
-  path: '/partner-registration',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PRoute = PRouteImport.update({
-  id: '/p',
-  path: '/p',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -58,74 +52,24 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRoute = AppRouteImport.update({
-  id: '/_app',
+const PRoute = PRouteImport.update({
+  id: '/p',
+  path: '/p',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PartnerRegistrationRoute = PartnerRegistrationRouteImport.update({
+  id: '/partner-registration',
+  path: '/partner-registration',
   getParentRoute: () => rootRouteImport,
 } as any)
-const InspectionPhotosPropertyIdRoute =
-  InspectionPhotosPropertyIdRouteImport.update({
-    id: '/inspection-photos/$propertyId',
-    path: '/inspection-photos/$propertyId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AppUsersRoute = AppUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AppRoute,
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSystemDocsRoute = AppSystemDocsRouteImport.update({
-  id: '/system-docs',
-  path: '/system-docs',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSupportRoute = AppSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppSecurityRoute = AppSecurityRouteImport.update({
-  id: '/security',
-  path: '/security',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPartnersRoute = AppPartnersRouteImport.update({
-  id: '/partners',
-  path: '/partners',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppIntegrationRoute = AppIntegrationRouteImport.update({
-  id: '/integration',
-  path: '/integration',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppInspectionsRoute = AppInspectionsRouteImport.update({
-  id: '/inspections',
-  path: '/inspections',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppFinanceRoute = AppFinanceRouteImport.update({
-  id: '/finance',
-  path: '/finance',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppDashboardRoute = AppDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppClientsRoute = AppClientsRouteImport.update({
-  id: '/clients',
-  path: '/clients',
+const AppBackupsRoute = AppBackupsRouteImport.update({
+  id: '/backups',
+  path: '/backups',
   getParentRoute: () => AppRoute,
 } as any)
 const AppBrokersRoute = AppBrokersRouteImport.update({
@@ -133,39 +77,75 @@ const AppBrokersRoute = AppBrokersRouteImport.update({
   path: '/brokers',
   getParentRoute: () => AppRoute,
 } as any)
-const AppBackupsRoute = AppBackupsRouteImport.update({
-  id: '/backups',
-  path: '/backups',
+const AppClientsRoute = AppClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSalesIndexRoute = AppSalesIndexRouteImport.update({
-  id: '/sales/',
-  path: '/sales/',
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppRentalsIndexRoute = AppRentalsIndexRouteImport.update({
-  id: '/rentals/',
-  path: '/rentals/',
+const AppFinanceRoute = AppFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
   getParentRoute: () => AppRoute,
 } as any)
-const AppPropertiesIndexRoute = AppPropertiesIndexRouteImport.update({
-  id: '/properties/',
-  path: '/properties/',
+const AppInspectionsRoute = AppInspectionsRouteImport.update({
+  id: '/inspections',
+  path: '/inspections',
   getParentRoute: () => AppRoute,
 } as any)
+const AppIntegrationRoute = AppIntegrationRouteImport.update({
+  id: '/integration',
+  path: '/integration',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPartnersRoute = AppPartnersRouteImport.update({
+  id: '/partners',
+  path: '/partners',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSecurityRoute = AppSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSystemDocsRoute = AppSystemDocsRouteImport.update({
+  id: '/system-docs',
+  path: '/system-docs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUsersRoute = AppUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppRoute,
+} as any)
+const InspectionPhotosPropertyIdRoute =
+  InspectionPhotosPropertyIdRouteImport.update({
+    id: '/inspection-photos/$propertyId',
+    path: '/inspection-photos/$propertyId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppDocumentsIndexRoute = AppDocumentsIndexRouteImport.update({
   id: '/documents/',
   path: '/documents/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppRentalsHomologationRoute = AppRentalsHomologationRouteImport.update({
-  id: '/rentals/homologation',
-  path: '/rentals/homologation',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppPropertiesIdRoute = AppPropertiesIdRouteImport.update({
-  id: '/properties/$id',
-  path: '/properties/$id',
+const AppDocumentsNewRoute = AppDocumentsNewRouteImport.update({
+  id: '/documents/new',
+  path: '/documents/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDocumentsTemplatesRoute = AppDocumentsTemplatesRouteImport.update({
@@ -173,9 +153,29 @@ const AppDocumentsTemplatesRoute = AppDocumentsTemplatesRouteImport.update({
   path: '/documents/templates',
   getParentRoute: () => AppRoute,
 } as any)
-const AppDocumentsNewRoute = AppDocumentsNewRouteImport.update({
-  id: '/documents/new',
-  path: '/documents/new',
+const AppPropertiesIndexRoute = AppPropertiesIndexRouteImport.update({
+  id: '/properties/',
+  path: '/properties/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPropertiesIdRoute = AppPropertiesIdRouteImport.update({
+  id: '/properties/$id',
+  path: '/properties/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRentalsIndexRoute = AppRentalsIndexRouteImport.update({
+  id: '/rentals/',
+  path: '/rentals/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRentalsHomologationRoute = AppRentalsHomologationRouteImport.update({
+  id: '/rentals/homologation',
+  path: '/rentals/homologation',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSalesIndexRoute = AppSalesIndexRouteImport.update({
+  id: '/sales/',
+  path: '/sales/',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -371,32 +371,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/partner-registration': {
-      id: '/partner-registration'
-      path: '/partner-registration'
-      fullPath: '/partner-registration'
-      preLoaderRoute: typeof PartnerRegistrationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/p': {
-      id: '/p'
-      path: '/p'
-      fullPath: '/p'
-      preLoaderRoute: typeof PRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -406,95 +385,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/inspection-photos/$propertyId': {
-      id: '/inspection-photos/$propertyId'
-      path: '/inspection-photos/$propertyId'
-      fullPath: '/inspection-photos/$propertyId'
-      preLoaderRoute: typeof InspectionPhotosPropertyIdRouteImport
+    '/p': {
+      id: '/p'
+      path: '/p'
+      fullPath: '/p'
+      preLoaderRoute: typeof PRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/users': {
-      id: '/_app/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof AppUsersRouteImport
-      parentRoute: typeof AppRoute
+    '/partner-registration': {
+      id: '/partner-registration'
+      path: '/partner-registration'
+      fullPath: '/partner-registration'
+      preLoaderRoute: typeof PartnerRegistrationRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/system-docs': {
-      id: '/_app/system-docs'
-      path: '/system-docs'
-      fullPath: '/system-docs'
-      preLoaderRoute: typeof AppSystemDocsRouteImport
-      parentRoute: typeof AppRoute
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/support': {
-      id: '/_app/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof AppSupportRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/security': {
-      id: '/_app/security'
-      path: '/security'
-      fullPath: '/security'
-      preLoaderRoute: typeof AppSecurityRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/partners': {
-      id: '/_app/partners'
-      path: '/partners'
-      fullPath: '/partners'
-      preLoaderRoute: typeof AppPartnersRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/integration': {
-      id: '/_app/integration'
-      path: '/integration'
-      fullPath: '/integration'
-      preLoaderRoute: typeof AppIntegrationRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/inspections': {
-      id: '/_app/inspections'
-      path: '/inspections'
-      fullPath: '/inspections'
-      preLoaderRoute: typeof AppInspectionsRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/finance': {
-      id: '/_app/finance'
-      path: '/finance'
-      fullPath: '/finance'
-      preLoaderRoute: typeof AppFinanceRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/dashboard': {
-      id: '/_app/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AppDashboardRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/clients': {
-      id: '/_app/clients'
-      path: '/clients'
-      fullPath: '/clients'
-      preLoaderRoute: typeof AppClientsRouteImport
+    '/_app/backups': {
+      id: '/_app/backups'
+      path: '/backups'
+      fullPath: '/backups'
+      preLoaderRoute: typeof AppBackupsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/brokers': {
@@ -504,33 +427,89 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrokersRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/backups': {
-      id: '/_app/backups'
-      path: '/backups'
-      fullPath: '/backups'
-      preLoaderRoute: typeof AppBackupsRouteImport
+    '/_app/clients': {
+      id: '/_app/clients'
+      path: '/clients'
+      fullPath: '/clients'
+      preLoaderRoute: typeof AppClientsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/sales/': {
-      id: '/_app/sales/'
-      path: '/sales'
-      fullPath: '/sales/'
-      preLoaderRoute: typeof AppSalesIndexRouteImport
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/rentals/': {
-      id: '/_app/rentals/'
-      path: '/rentals'
-      fullPath: '/rentals/'
-      preLoaderRoute: typeof AppRentalsIndexRouteImport
+    '/_app/finance': {
+      id: '/_app/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof AppFinanceRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/properties/': {
-      id: '/_app/properties/'
-      path: '/properties'
-      fullPath: '/properties/'
-      preLoaderRoute: typeof AppPropertiesIndexRouteImport
+    '/_app/inspections': {
+      id: '/_app/inspections'
+      path: '/inspections'
+      fullPath: '/inspections'
+      preLoaderRoute: typeof AppInspectionsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/integration': {
+      id: '/_app/integration'
+      path: '/integration'
+      fullPath: '/integration'
+      preLoaderRoute: typeof AppIntegrationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/partners': {
+      id: '/_app/partners'
+      path: '/partners'
+      fullPath: '/partners'
+      preLoaderRoute: typeof AppPartnersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/security': {
+      id: '/_app/security'
+      path: '/security'
+      fullPath: '/security'
+      preLoaderRoute: typeof AppSecurityRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/system-docs': {
+      id: '/_app/system-docs'
+      path: '/system-docs'
+      fullPath: '/system-docs'
+      preLoaderRoute: typeof AppSystemDocsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/users': {
+      id: '/_app/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AppUsersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/inspection-photos/$propertyId': {
+      id: '/inspection-photos/$propertyId'
+      path: '/inspection-photos/$propertyId'
+      fullPath: '/inspection-photos/$propertyId'
+      preLoaderRoute: typeof InspectionPhotosPropertyIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/documents/': {
       id: '/_app/documents/'
@@ -539,18 +518,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDocumentsIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/rentals/homologation': {
-      id: '/_app/rentals/homologation'
-      path: '/rentals/homologation'
-      fullPath: '/rentals/homologation'
-      preLoaderRoute: typeof AppRentalsHomologationRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/properties/$id': {
-      id: '/_app/properties/$id'
-      path: '/properties/$id'
-      fullPath: '/properties/$id'
-      preLoaderRoute: typeof AppPropertiesIdRouteImport
+    '/_app/documents/new': {
+      id: '/_app/documents/new'
+      path: '/documents/new'
+      fullPath: '/documents/new'
+      preLoaderRoute: typeof AppDocumentsNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/documents/templates': {
@@ -560,11 +532,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDocumentsTemplatesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/documents/new': {
-      id: '/_app/documents/new'
-      path: '/documents/new'
-      fullPath: '/documents/new'
-      preLoaderRoute: typeof AppDocumentsNewRouteImport
+    '/_app/properties/': {
+      id: '/_app/properties/'
+      path: '/properties'
+      fullPath: '/properties/'
+      preLoaderRoute: typeof AppPropertiesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/properties/$id': {
+      id: '/_app/properties/$id'
+      path: '/properties/$id'
+      fullPath: '/properties/$id'
+      preLoaderRoute: typeof AppPropertiesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rentals/': {
+      id: '/_app/rentals/'
+      path: '/rentals'
+      fullPath: '/rentals/'
+      preLoaderRoute: typeof AppRentalsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rentals/homologation': {
+      id: '/_app/rentals/homologation'
+      path: '/rentals/homologation'
+      fullPath: '/rentals/homologation'
+      preLoaderRoute: typeof AppRentalsHomologationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sales/': {
+      id: '/_app/sales/'
+      path: '/sales'
+      fullPath: '/sales/'
+      preLoaderRoute: typeof AppSalesIndexRouteImport
       parentRoute: typeof AppRoute
     }
   }
