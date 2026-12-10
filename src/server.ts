@@ -3,6 +3,7 @@ import "./lib/error-capture";
 import { updateAutentiqueSignatureFromWebhook } from "./lib/autentique/autentique-operations.server";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { verifyAutentiqueWebhookSignature } from "./lib/autentique/webhook-security";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -38,9 +39,28 @@ async function handleAutentiqueWebhook(request: Request): Promise<Response> {
     return jsonResponse({ ok: false, error: "Metodo nao permitido." }, 405);
   }
 
+  const webhookSecret = process.env.AUTENTIQUE_WEBHOOK_SECRET;
+  if (!webhookSecret) {
+    console.error("[Autentique] AUTENTIQUE_WEBHOOK_SECRET is not configured");
+    return jsonResponse({ ok: false, error: "Webhook nao configurado." }, 503);
+  }
+
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return jsonResponse({ ok: false, error: "Payload invalido." }, 400);
+  }
+
+  const signature = request.headers.get("x-autentique-signature");
+  const isAuthentic = await verifyAutentiqueWebhookSignature(rawBody, signature, webhookSecret);
+  if (!isAuthentic) {
+    return jsonResponse({ ok: false, error: "Assinatura do webhook invalida." }, 401);
+  }
+
   let payload: unknown;
   try {
-    payload = await request.json();
+    payload = JSON.parse(rawBody);
   } catch {
     return jsonResponse({ ok: false, error: "Payload JSON invalido." }, 400);
   }
