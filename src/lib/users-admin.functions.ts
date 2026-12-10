@@ -2,6 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canManageUserRoles } from "@/lib/admin-role-guard";
 
 const RoleEnum = z.enum([
   "master",
@@ -58,22 +59,29 @@ async function getAdmin() {
   return supabaseAdmin as any;
 }
 
-async function assertAdmin(userId: string, email?: string | null) {
-  if (OWNER_EMAILS.has((email ?? "").toLowerCase())) return;
-
+async function getUserRoles(userId: string): Promise<string[]> {
   const admin = await getAdmin();
   const { data: rolesRows, error } = await admin
     .from("user_roles")
     .select("role")
     .eq("user_id", userId);
+  if (error) throw new Error("Nao foi possivel validar os papeis do usuario.");
+  return (rolesRows ?? []).map((row: any) => String(row.role));
+}
 
-  if (error) {
-    throw new Error("Nao foi possivel validar a permissao administrativa");
-  }
+async function assertAdmin(userId: string, email?: string | null): Promise<string[]> {
+  if (OWNER_EMAILS.has((email ?? "").toLowerCase())) return ["master", "admin"];
 
-  const roles = (rolesRows ?? []).map((row: any) => String(row.role));
+  const roles = await getUserRoles(userId);
   if (!roles.some((role: string) => role === "master" || role === "admin")) {
     throw new Error("Apenas administradores podem gerenciar usuarios");
+  }
+  return roles;
+}
+
+function assertCanManageTarget(actorRoles: string[], targetRoles: string[], requestedRole?: z.infer<typeof RoleEnum>) {
+  if (!canManageUserRoles(actorRoles, targetRoles, requestedRole)) {
+    throw new Error("Somente o administrador master pode criar/promover contas master ou gerenciar uma conta master.");
   }
 }
 
@@ -118,7 +126,8 @@ export const createAppUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => CreateSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId, context.claims?.email);
+    const actorRoles = await assertAdmin(context.userId, context.claims?.email);
+    assertCanManageTarget(actorRoles, [], data.role);
     const admin = await getAdmin();
     const email = data.email.trim().toLowerCase();
 
@@ -159,7 +168,9 @@ export const updateAppUserRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => UpdateRoleSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId, context.claims?.email);
+    const actorRoles = await assertAdmin(context.userId, context.claims?.email);
+    const targetRoles = await getUserRoles(data.userId);
+    assertCanManageTarget(actorRoles, targetRoles, data.role);
     const admin = await getAdmin();
     const rolesToKeep = normalizedRolesFor(data.role);
     const rolesToInsert = rolesToKeep.map((role) => ({ user_id: data.userId, role }));
@@ -193,7 +204,9 @@ export const resetAppUserPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ResetPasswordSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId, context.claims?.email);
+    const actorRoles = await assertAdmin(context.userId, context.claims?.email);
+    const targetRoles = await getUserRoles(data.userId);
+    assertCanManageTarget(actorRoles, targetRoles);
     const admin = await getAdmin();
     const { error } = await admin.auth.admin.updateUserById(data.userId, {
       password: data.temporaryPassword,
@@ -210,8 +223,10 @@ export const deleteAppUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => DeleteSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId, context.claims?.email);
+    const actorRoles = await assertAdmin(context.userId, context.claims?.email);
     if (data.userId === context.userId) throw new Error("Voce nao pode remover sua propria conta");
+    const targetRoles = await getUserRoles(data.userId);
+    assertCanManageTarget(actorRoles, targetRoles);
     const admin = await getAdmin();
     const { error } = await admin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
