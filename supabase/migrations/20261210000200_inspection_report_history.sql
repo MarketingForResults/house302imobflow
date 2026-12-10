@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.inspection_reports (
     lpad(nextval('public.inspection_report_number_seq')::text, 6, '0')
   ),
   property_id uuid NOT NULL REFERENCES public.properties(id) ON DELETE RESTRICT,
-  appointment_id uuid REFERENCES public.inspection_appointments(id) ON DELETE SET NULL,
+  appointment_id uuid REFERENCES public.inspection_appointments(id) ON DELETE RESTRICT,
   assigned_broker_id uuid NOT NULL REFERENCES public.brokers(id) ON DELETE RESTRICT,
   created_by uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE RESTRICT,
   report_data jsonb NOT NULL,
