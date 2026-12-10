@@ -45,8 +45,8 @@ CREATE POLICY "inspection reports staff issue"
       OR EXISTS (
         SELECT 1 FROM public.inspection_appointments a
         WHERE a.id = appointment_id
-          AND a.property_id = property_id
-          AND a.assigned_broker_id = assigned_broker_id
+          AND a.property_id = inspection_reports.property_id
+          AND a.assigned_broker_id = inspection_reports.assigned_broker_id
       )
     )
   );
