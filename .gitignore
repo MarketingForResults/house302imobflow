@@ -31,3 +31,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Environment files (keep only the sanitized template)
+.env
+.env.*
+!.env.example
