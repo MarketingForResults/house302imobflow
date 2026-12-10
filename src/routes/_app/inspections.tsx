@@ -506,7 +506,6 @@ function InspectionsPage() {
         ?? "Usuário autenticado";
       const issuedAt = new Date().toISOString();
       const reportData = {
-        reportNumber: "PENDENTE",
         property: {
           id: editing.id,
           code: editing.code,
