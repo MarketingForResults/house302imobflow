@@ -44,6 +44,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { translatedErrorMessage } from "@/lib/error-messages";
+import { generateInspectionReportPdf } from "@/lib/inspection-report-pdf";
 
 export const Route = createFileRoute("/_app/inspections")({
   head: () => pageMetadata("Vistorias", "Agendamento e registro dos pareceres de vistoria House 302."), component: InspectionsPage });
@@ -205,6 +206,7 @@ function InspectionsPage() {
   const [inspection, setInspection] = useState<any>({});
   const [activeAppointment, setActiveAppointment] = useState<any | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [issuingReport, setIssuingReport] = useState(false);
 
   const { data: properties = [] } = useQuery({
     queryKey: ["properties-inspection-pipeline"],
@@ -232,6 +234,20 @@ function InspectionsPage() {
     queryFn: async () =>
       (await supabase.from("brokers").select("id, full_name").eq("active", true).order("full_name"))
         .data ?? [],
+  });
+
+  const { data: reportHistory = [], refetch: refetchReportHistory } = useQuery({
+    queryKey: ["inspection-reports", editing?.id],
+    enabled: Boolean(editing?.id),
+    queryFn: async () => {
+      const { data, error } = await (supabase as any)
+        .from("inspection_reports")
+        .select("id, report_number, issued_at, report_data, appointment_id")
+        .eq("property_id", editing.id)
+        .order("issued_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
   });
 
   function normalizeInspection(property: any, existing?: any) {
@@ -463,6 +479,122 @@ function InspectionsPage() {
     setActiveAppointment(null);
     await qc.invalidateQueries({ queryKey: ["properties-inspection-pipeline"] });
     await qc.invalidateQueries({ queryKey: ["inspection-appointments"] });
+  }
+
+  async function issueInspectionReport() {
+    if (!editing?.id) return;
+    if (!inspection.technical_notes?.trim()) {
+      toast.error("Registre o parecer técnico antes de emitir o laudo.");
+      return;
+    }
+    const brokerId = inspection.assigned_broker_id === "none"
+      ? activeAppointment?.assigned_broker_id ?? editing.broker_id
+      : inspection.assigned_broker_id;
+    if (!brokerId) {
+      toast.error("Defina o corretor responsável antes de emitir o laudo.");
+      return;
+    }
+    setIssuingReport(true);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) throw authError ?? new Error("Sessão não encontrada.");
+      const brokerName = brokers.find((broker: any) => broker.id === brokerId)?.full_name
+        ?? editing.brokers?.full_name
+        ?? "Corretor responsável";
+      const inspectorName = authData.user.user_metadata?.full_name
+        ?? authData.user.email
+        ?? "Usuário autenticado";
+      let contractCode: string | null = null;
+      if (activeAppointment?.rental_contract_id) {
+        const { data, error } = await supabase
+          .from("rental_contracts")
+          .select("code")
+          .eq("id", activeAppointment.rental_contract_id)
+          .maybeSingle();
+        if (error) throw error;
+        contractCode = data?.code ?? null;
+      } else if (activeAppointment?.sale_contract_id) {
+        const { data, error } = await supabase
+          .from("sale_contracts")
+          .select("code")
+          .eq("id", activeAppointment.sale_contract_id)
+          .maybeSingle();
+        if (error) throw error;
+        contractCode = data?.code ?? null;
+      }
+      const issuedAt = new Date().toISOString();
+      const reportData = {
+        property: {
+          id: editing.id,
+          code: editing.code,
+          title: editing.title,
+          address: editing.address,
+          neighborhood: editing.neighborhood,
+          city: editing.city,
+          state: editing.state,
+          property_type: editing.property_type,
+          area_m2: editing.area_m2,
+          bedrooms: editing.bedrooms,
+          bathrooms: editing.bathrooms,
+          parking_spaces: editing.parking_spaces,
+          owner_name: editing.owner_name,
+          clients: editing.clients,
+        },
+        appointment: activeAppointment ? {
+          scheduled_at: activeAppointment.scheduled_at,
+          purpose: activeAppointment.purpose,
+          notes: activeAppointment.notes,
+          rental_contract_id: activeAppointment.rental_contract_id,
+          sale_contract_id: activeAppointment.sale_contract_id,
+          contract_code: contractCode,
+        } : {
+          scheduled_at: inspection.scheduled_at,
+          purpose: null,
+          notes: inspection.contact_notes,
+        },
+        brokerName,
+        inspectorName,
+        issuedAt,
+        contactNotes: inspection.contact_notes ?? "",
+        technicalNotes: inspection.technical_notes,
+        reviewNotes: inspection.review_notes ?? "",
+        photos: (editing.property_images ?? []).map((photo: any) => ({
+          image_url: photo.image_url,
+          alt: photo.caption ?? editing.code,
+        })),
+      };
+      const { data: savedReport, error: saveError } = await (supabase as any)
+        .from("inspection_reports")
+        .insert({
+          property_id: editing.id,
+          appointment_id: activeAppointment?.id ?? null,
+          assigned_broker_id: brokerId,
+          created_by: authData.user.id,
+          report_data: reportData,
+        })
+        .select("id, report_number, report_data")
+        .single();
+      if (saveError) throw saveError;
+      const immutableSnapshot = {
+        ...savedReport.report_data,
+        reportNumber: savedReport.report_number,
+      };
+      await generateInspectionReportPdf(immutableSnapshot);
+      toast.success(`Laudo ${savedReport.report_number} emitido e registrado no histórico.`);
+      await refetchReportHistory();
+    } catch (error: any) {
+      toast.error(translatedErrorMessage(error, "Não foi possível emitir o laudo de vistoria."));
+    } finally {
+      setIssuingReport(false);
+    }
+  }
+
+  async function downloadSavedInspectionReport(report: any) {
+    try {
+      await generateInspectionReportPdf({ ...report.report_data, reportNumber: report.report_number });
+    } catch (error: any) {
+      toast.error(translatedErrorMessage(error, "Não foi possível gerar novamente o PDF."));
+    }
   }
 
   async function review(approved: boolean) {
@@ -888,6 +1020,32 @@ function InspectionsPage() {
                 </div>
               </section>
 
+              <section className="rounded-md border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">Laudos emitidos</h3>
+                    <p className="text-xs text-muted-foreground">Cada emissão fica registrada como documento independente e não substitui laudos anteriores.</p>
+                  </div>
+                  <Button size="sm" onClick={issueInspectionReport} disabled={issuingReport || !inspection.technical_notes?.trim()}>
+                    <Download className="mr-1.5 h-4 w-4" />
+                    {issuingReport ? "Emitindo..." : "Emitir laudo PDF"}
+                  </Button>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {reportHistory.length === 0 && <p className="text-sm text-muted-foreground">Nenhum laudo emitido para este imóvel.</p>}
+                  {reportHistory.map((report: any) => (
+                    <div key={report.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
+                      <div>
+                        <strong>{report.report_number}</strong>
+                        <div className="text-xs text-muted-foreground">{new Date(report.issued_at).toLocaleString("pt-BR")}</div>
+                      </div>
+                      <Button size="sm" variant="outline" onClick={() => downloadSavedInspectionReport(report)}>
+                        <Download className="mr-1.5 h-4 w-4" /> Baixar novamente
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </section>
               <section className="rounded-md border p-4">
                 <Field label="Parecer técnico da vistoria">
                   <Textarea
