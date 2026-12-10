@@ -922,7 +922,7 @@ function InspectionsPage() {
             {!activeAppointment && <Button variant="destructive" onClick={deleteInspection}>
               <Trash2 className="mr-1.5 h-4 w-4" />
               Excluir vistoria
-            </Button>
+            </Button>}
             <Button variant="outline" onClick={save}>
               <Save className="mr-1.5 h-4 w-4" />
               Salvar edição
@@ -933,7 +933,7 @@ function InspectionsPage() {
                 Reprovar
               </Button>
             )}
-            {isAdmin && editing?.workflow_status === "awaiting_inspection_review" && (
+            {isAdmin && !activeAppointment && editing?.workflow_status === "awaiting_inspection_review" && (
               <Button onClick={() => review(true)}>
                 <CheckCircle2 className="mr-1.5 h-4 w-4" />
                 Aprovar para divulgação
