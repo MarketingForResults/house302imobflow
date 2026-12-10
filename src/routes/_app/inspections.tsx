@@ -324,6 +324,7 @@ function InspectionsPage() {
   }
 
   function inspectionStatusForSave() {
+    if (activeAppointment) return "scheduled";
     if (["completed", "approved", "rejected"].includes(inspection.status)) {
       return inspection.status;
     }
@@ -359,26 +360,33 @@ function InspectionsPage() {
     const { data, error } = await upsertInspection(payload, { select: true });
     if (error)
       return toast.error(translatedErrorMessage(error, "Nao foi possivel salvar a vistoria."));
-    const workflow_status = workflowStatusForSave(payload.status);
-    const { error: propertyError } = await supabase
-      .from("properties")
-      .update({ workflow_status, broker_id: payload.assigned_broker_id })
-      .eq("id", editing.id);
-    if (propertyError) {
-      return toast.error(
-        translatedErrorMessage(propertyError, "Nao foi possivel atualizar a etapa do imovel."),
-      );
+    const workflow_status = activeAppointment ? editing.workflow_status : workflowStatusForSave(payload.status);
+    if (!activeAppointment) {
+      const { error: propertyError } = await supabase
+        .from("properties")
+        .update({ workflow_status, broker_id: payload.assigned_broker_id })
+        .eq("id", editing.id);
+      if (propertyError) {
+        return toast.error(
+          translatedErrorMessage(propertyError, "Nao foi possivel atualizar a etapa do imovel."),
+        );
+      }
     }
     if (data) {
       setInspection(normalizeInspection(editing, data));
       setEditing({
         ...editing,
-        workflow_status,
-        broker_id: payload.assigned_broker_id,
+        ...(activeAppointment ? {} : {
+          workflow_status,
+          broker_id: payload.assigned_broker_id,
+        }),
         property_inspections: [data],
       });
-      updateCachedInspection(editing.id, data, { workflow_status, broker_id: payload.assigned_broker_id });
-    } else {
+      updateCachedInspection(editing.id, data, activeAppointment ? {} : {
+        workflow_status,
+        broker_id: payload.assigned_broker_id,
+      });
+    } else if (!activeAppointment) {
       setEditing({ ...editing, workflow_status, broker_id: payload.assigned_broker_id });
     }
     toast.success("Vistoria salva");
@@ -911,7 +919,7 @@ function InspectionsPage() {
             <Button variant="outline" onClick={() => { setEditing(null); setActiveAppointment(null); }}>
               Fechar
             </Button>
-            <Button variant="destructive" onClick={deleteInspection}>
+            {!activeAppointment && <Button variant="destructive" onClick={deleteInspection}>
               <Trash2 className="mr-1.5 h-4 w-4" />
               Excluir vistoria
             </Button>
@@ -919,7 +927,7 @@ function InspectionsPage() {
               <Save className="mr-1.5 h-4 w-4" />
               Salvar edição
             </Button>
-            {isAdmin && editing?.workflow_status === "awaiting_inspection_review" && (
+            {isAdmin && !activeAppointment && editing?.workflow_status === "awaiting_inspection_review" && (
               <Button variant="destructive" onClick={() => review(false)}>
                 <XCircle className="mr-1.5 h-4 w-4" />
                 Reprovar
@@ -931,9 +939,9 @@ function InspectionsPage() {
                 Aprovar para divulgação
               </Button>
             )}
-            {!["awaiting_inspection_review", "ready_to_publish", "rejected"].includes(
+            {(activeAppointment || !["awaiting_inspection_review", "ready_to_publish", "rejected"].includes(
               editing?.workflow_status,
-            ) && <Button onClick={completeInspection}>{activeAppointment ? "Concluir vistoria agendada" : "Concluir vistoria"}</Button>}
+            )) && <Button onClick={completeInspection}>{activeAppointment ? "Concluir vistoria agendada" : "Concluir vistoria"}</Button>}
           </DialogFooter>
         </DialogContent>
       </Dialog>
