@@ -10,10 +10,10 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 
 ### SEC-001 — Escalonamento de privilégio na gestão de usuários
 - Severidade: Crítica.
-- Arquivo: `src/lib/users-admin.functions.ts`.
-- Criar/alterar papéis aceitava `master` de qualquer ator `admin`; resetar senha e excluir usuários não protegiam contas master.
-- Correção nesta branch: somente ator master pode criar/promover master ou alterar/resetar/excluir conta com papel master. Regra isolada em `src/lib/admin-role-guard.ts`.
-- Testes: `tests/admin-role-guard.test.ts` cobre admin comum, master, conta master e perfis não administrativos.
+- Arquivos: `src/lib/users-admin.functions.ts`, `supabase/migrations/20261210000000_harden_user_roles_mutations.sql`.
+- Criar/alterar papéis aceitava `master` de qualquer ator `admin`; resetar senha e excluir usuários não protegiam contas master. Além disso, a policy antiga `roles admin manage` permitia que clientes autenticados com papel admin escrevessem diretamente em `user_roles`, contornando a camada server-side.
+- Correção nesta branch: somente master pode criar/promover master ou alterar/resetar/excluir conta com papel master. A policy ampla foi removida e escrita direta por `authenticated` foi revogada; mutações de papéis passam pelas funções server-side confiáveis.
+- Testes: `tests/admin-role-guard.test.ts` cobre a regra de autorização; `tests/user-roles-migration.test.ts` protege a migration contra regressão textual. O teste de integração RLS real ainda precisa ser executado em Supabase de homologação.
 
 ### SEC-002 — Workflow de migrations apontava para projeto Supabase divergente
 - Severidade: Crítica.
@@ -54,6 +54,8 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 - `src/lib/admin-role-guard.ts`
 - `src/lib/users-admin.functions.ts`
 - `tests/admin-role-guard.test.ts`
+- `tests/user-roles-migration.test.ts`
+- `supabase/migrations/20261210000000_harden_user_roles_mutations.sql`
 - `src/lib/autentique/webhook-security.ts`
 - `src/server.ts`
 - `tests/autentique-webhook-security.test.ts`
@@ -64,8 +66,8 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 
 ## Validação pendente
 
-- CI do GitHub Actions deve executar `bun test` no Pull Request.
+- CI do GitHub Actions deve executar `bun test` após o workflow estar disponível na branch base.
 - Executar build/lint e testes de integração com Supabase de homologação.
+- Confirmar project ref e backup antes de aplicar a migration SEC-001.
 - Revisar policies efetivas e testar cada perfil.
 - Fazer secret scanning do histórico Git e auditoria de dependências.
-- Não aplicar migrations sem confirmar project ref, backup e ambiente.
