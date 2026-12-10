@@ -1,49 +1,64 @@
-# Auditoria de seguranca - ImobFlow
+# Auditoria de segurança — House302 ImobFlow
 
-Data: 12/06/2026
+Auditoria estática do repositório `MarketingForResults/house302imobflow`, baseline `main` no commit `88a457e223294d735f2d8e9ee1340791f069920e` (10/12/2026).
 
-## Achados corrigidos nesta rodada
+## Escopo e limites
 
-- Ausencia de papeis privilegiados separados para rotinas sensiveis.
-  - Adicionados `master` e `it_support`.
-  - Rotas `/security` e `/backups` foram isoladas por permissao.
+Revisão do código versionado, funções server-side, configuração CI/CD, migrations localizadas e testes existentes. Não houve acesso ao painel Supabase de produção, secrets do GitHub, logs, dados reais ou configuração do hosting. Os achados são de código/configuração, não evidência de exploração.
 
-- Ausencia de trilha de auditoria para acoes sensiveis.
-  - Criadas tabelas `security_audit_events` e `security_user_blocks`.
-  - A tela de seguranca registra alteracoes de configuracao, bloqueios, revogacoes e resolucoes.
+## Achados confirmados
 
-- Ausencia de configuracao operacional para MFA/2FA.
-  - Criada tabela `security_settings`.
-  - Criada UI para ativar/desativar exigencia operacional de 2FA, permitir TOTP e iniciar cadastro TOTP do usuario logado.
+### SEC-001 — Escalonamento de privilégio na gestão de usuários
+- Severidade: Crítica.
+- Arquivo: `src/lib/users-admin.functions.ts`.
+- Criar/alterar papéis aceitava `master` de qualquer ator `admin`; resetar senha e excluir usuários não protegiam contas master.
+- Correção nesta branch: somente ator master pode criar/promover master ou alterar/resetar/excluir conta com papel master. Regra isolada em `src/lib/admin-role-guard.ts`.
+- Testes: `tests/admin-role-guard.test.ts` cobre admin comum, master, conta master e perfis não administrativos.
 
-- Ausencia de controle de backup fisico rastreavel.
-  - Criada tabela `physical_backups`.
-  - Criada tela `/backups` para gerar exportacao JSON local, hash SHA-256 e metadados de auditoria.
+### SEC-002 — Workflow de migrations apontava para projeto Supabase divergente
+- Severidade: Crítica.
+- Arquivos: `.github/workflows/main.yml`, `.github/workflows/supabase-migrations.yml`, `supabase/config.toml`.
+- O workflow principal apontava para `aluoavjtxhpsvcddrcwu`, igual ao project ref do config; o workflow duplicado apontava para `vohvzxyvsntjdsdqteah`. Ambos podiam executar em pushes para main.
+- Correção nesta branch: removido o workflow duplicado divergente. Confirmar que o projeto restante é o ambiente de produção pretendido antes de executar migrations.
 
-- Documentos sem papeis juridicos opcionais para fiador e testemunhas.
-  - Adicionados campos opcionais de fiador e ate duas testemunhas na geracao de documentos.
-  - Adicionados placeholders `{{guarantor.*}}`, `{{witness1.*}}` e `{{witness2.*}}`.
+### SEC-003 — Arquivo .env versionado
+- Severidade: Média (sem segredo privilegiado confirmado nesta revisão).
+- Arquivo: `.env`.
+- Continha project ID, URL e publishable/anon key do Supabase, valores públicos destinados ao cliente, não equivalentes à service_role. Mesmo assim, arquivos de ambiente locais não devem ser versionados.
+- Correção nesta branch: removido `.env` e adicionado ao `.gitignore`; mantido `.env.example`.
 
-## Riscos mapeados
+## Riscos para próximas rodadas
 
-- MFA ainda precisa de rollout gradual.
-  - A UI e a estrutura foram preparadas, mas a exigencia forte em RLS deve ser aplicada apenas depois que usuarios-chave tiverem fatores cadastrados.
-  - Recomendacao: usar o claim `aal` do JWT para regras restritivas quando a adesao estiver completa.
+### SEC-004 — Autenticidade do webhook Autentique
+- Severidade: Alta.
+- `src/server.ts` processa o payload sem validar HMAC do cabeçalho `X-Autentique-Signature`.
+- A documentação oficial descreve HMAC-SHA256 e comparação segura. Implementar validação com segredo de ambiente e testes de assinatura válida/inválida antes de habilitar produção.
 
-- Revogacao total de usuario Auth depende de funcao administrativa.
-  - A tela atual bloqueia e revoga links do portal, mas exclusao/desativacao real no Supabase Auth deve continuar em server functions com `service_role`.
+### SEC-005 — Revisão de RLS e Storage
+- Severidade: Alta / pendente de validação.
+- Existem migrations históricas que criam e alteram policies. É necessário consolidar RLS efetivo por tabela/bucket no projeto Supabase real e testar admin, corretor, proprietário, inquilino e usuário sem vínculo. A leitura do repositório não confirma o estado efetivamente aplicado.
 
-- Backup fisico no navegador depende das policies do usuario logado.
-  - Esta e uma medida operacional segura para master, mas nao substitui backup de banco gerenciado pelo provedor.
+### SEC-006 — Gestão de segredos e privilégios administrativos
+- Severidade: Alta / pendente.
+- Confirmar rotação de credenciais privilegiadas eventualmente expostas no histórico Git e revisar todas as server functions que usam `supabaseAdmin`. A busca no código atual não encontrou padrões típicos de service_role, tokens JWT ou chaves privadas; isso não substitui secret scanning do histórico completo.
 
-- Tabelas publicas e uploads exigem revisao continua de RLS.
-  - Qualquer nova tabela ou bucket deve nascer com RLS e policy minima por papel.
+### SEC-007 — CI e dependências
+- Severidade: Média / pendente.
+- Não havia comando de testes no `package.json` nem workflow dedicado para executá-los em PR. Esta branch adiciona `bun test` e workflow de regressão. Dependências ainda precisam de auditoria SCA/Dependabot e revisão de lockfile.
 
-## Proximos endurecimentos recomendados
+## Alterações desta rodada
 
-- Criar Edge Function/server function para bloquear usuario Auth, invalidar sessoes e registrar o motivo.
-- Aplicar enforcement de `aal2` em rotas e RLS depois do cadastramento massivo de 2FA.
-- Adicionar monitoramento automatico de eventos suspeitos: muitas falhas de login, downloads em massa, uploads recusados por RLS.
-- Criar job de limpeza conforme `audit_retention_days`.
-- Criar rotina de backup administrada fora do navegador para dump completo PostgreSQL e storage.
-- Incluir teste automatizado de permissao para cada rota sensivel.
+- `src/lib/admin-role-guard.ts`
+- `src/lib/users-admin.functions.ts`
+- `tests/admin-role-guard.test.ts`
+- `.github/workflows/security-tests.yml`
+- `package.json`
+- remoção de `.github/workflows/supabase-migrations.yml`
+- remoção de `.env` e atualização de `.gitignore`
+
+## Validação pendente
+
+- CI do GitHub Actions deve executar `bun test` no Pull Request.
+- Executar build/lint e testes de integração com Supabase de homologação.
+- Revisar policies efetivas e webhook HMAC na próxima rodada.
+- Não aplicar migrations sem confirmar project ref, backup e ambiente.
