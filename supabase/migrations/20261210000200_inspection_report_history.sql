@@ -31,10 +31,12 @@ GRANT SELECT, INSERT ON public.inspection_reports TO authenticated;
 GRANT ALL ON public.inspection_reports TO service_role;
 GRANT USAGE, SELECT ON SEQUENCE public.inspection_report_number_seq TO authenticated, service_role;
 
+DROP POLICY IF EXISTS "inspection reports staff read" ON public.inspection_reports;
 CREATE POLICY "inspection reports staff read"
   ON public.inspection_reports FOR SELECT TO authenticated
   USING (public.can_schedule_inspection(property_id, assigned_broker_id));
 
+DROP POLICY IF EXISTS "inspection reports staff issue" ON public.inspection_reports;
 CREATE POLICY "inspection reports staff issue"
   ON public.inspection_reports FOR INSERT TO authenticated
   WITH CHECK (
