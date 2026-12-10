@@ -13,7 +13,22 @@ export function useInspectionReminders() {
       const key = `inspection-reminder:${user?.id}:${row.id}:${row.scheduled_at}:${row.reminder_minutes}`;
       if (sessionStorage.getItem(key)) continue;
       sessionStorage.setItem(key, "shown");
-      toast.info(`Vistoria ${row.properties?.code ?? ""}`, { description: appointmentDate(row.scheduled_at), duration: 15_000 });
+      const title = `Lembrete de vistoria ${row.properties?.code ?? ""}`;
+      const description = appointmentDate(row.scheduled_at);
+      // Native browser alert when the user has already granted permission;
+      // otherwise keep the in-app toast as the reliable fallback.
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        const notification = new Notification(title, {
+          body: `${description} · Corretor: ${row.brokers?.full_name ?? "responsável vinculado"}`,
+          tag: key,
+          requireInteraction: true,
+        });
+        notification.onclick = () => {
+          window.focus();
+          notification.close();
+        };
+      }
+      toast.info(title, { description, duration: 15_000 });
     }
   }, [reminders, user?.id]);
   return reminders;
