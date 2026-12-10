@@ -22,6 +22,13 @@
       "when": 1796871623439,
       "tag": "0002_inspection_options_contract_broker_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796904000000,
+      "tag": "0003_inspection_report_history",
+      "breakpoints": true
     }
   ]
 }
