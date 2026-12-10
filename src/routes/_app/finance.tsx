@@ -60,6 +60,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { translatedErrorMessage } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
+import { sanitizeSpreadsheetRow } from "@/lib/spreadsheet-security";
 
 export const Route = createFileRoute("/_app/finance")({
   head: () => pageMetadata("Financeiro", "Gestão financeira e consulta de lançamentos House 302."), component: FinancePage });
@@ -1730,21 +1731,23 @@ function buildDashboard(records: any[]) {
 }
 
 function exportRows(records: any[]) {
-  return records.map((record) => ({
-    Modulo:
-      recordSections.find((section) => section.key === record.module_key)?.label ??
-      record.module_key,
-    Titulo: record.title,
-    Direcao: directionLabels[record.direction] ?? record.direction,
-    Status: statusLabels[record.status] ?? record.status,
-    Valor: Number(record.amount ?? 0),
-    Vencimento: formatDate(record.due_date),
-    Pagamento: formatDate(record.payment_date),
-    Pessoa: record.person_name ?? "",
-    Documento: record.document_number ?? "",
-    Categoria: record.financial_categories?.name ?? "",
-    Centro_de_Custos: record.financial_cost_centers?.name ?? "",
-  }));
+  return records.map((record) =>
+    sanitizeSpreadsheetRow({
+      Modulo:
+        recordSections.find((section) => section.key === record.module_key)?.label ??
+        record.module_key,
+      Titulo: record.title,
+      Direcao: directionLabels[record.direction] ?? record.direction,
+      Status: statusLabels[record.status] ?? record.status,
+      Valor: Number(record.amount ?? 0),
+      Vencimento: formatDate(record.due_date),
+      Pagamento: formatDate(record.payment_date),
+      Pessoa: record.person_name ?? "",
+      Documento: record.document_number ?? "",
+      Categoria: record.financial_categories?.name ?? "",
+      Centro_de_Custos: record.financial_cost_centers?.name ?? "",
+    }),
+  );
 }
 
 function spreadsheetRowToRecord(row: Record<string, any>, moduleKey: string, direction: string) {

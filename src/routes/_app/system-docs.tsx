@@ -1,16 +1,24 @@
 import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { BookOpenText, FileText, LockKeyhole, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
-import {
-  DOCUMENTATION_REFERENCE_FILES,
-  SYSTEM_DOCUMENTATION_SECTIONS,
-} from "@/lib/system-documentation";
+import { getSystemDocumentation } from "@/lib/system-documentation.functions";
+import { translatedErrorMessage } from "@/lib/error-messages";
 
 export const Route = createFileRoute("/_app/system-docs")({
-  head: () => pageMetadata("Documentação", "Consulta à documentação dos processos House 302."), component: SystemDocsPage });
+  head: () => pageMetadata("Documentação", "Consulta à documentação dos processos House 302."),
+  component: SystemDocsPage,
+});
 
 function SystemDocsPage() {
+  const { data: documentation, isLoading, error } = useQuery({
+    queryKey: ["system-documentation"],
+    queryFn: () => getSystemDocumentation(),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+
   return (
     <div>
       <PageHeader
@@ -31,8 +39,19 @@ function SystemDocsPage() {
           </p>
         </section>
 
+        {isLoading && (
+          <div className="rounded-md border bg-card p-8 text-center text-sm text-muted-foreground">
+            Validando acesso e carregando a documentação…
+          </div>
+        )}
+        {error && (
+          <div className="rounded-md border border-destructive/30 bg-destructive/10 p-5 text-sm text-destructive">
+            {translatedErrorMessage(error, "Não foi possível carregar a documentação interna.")}
+          </div>
+        )}
+
         <div className="grid gap-4 xl:grid-cols-2">
-          {SYSTEM_DOCUMENTATION_SECTIONS.map((section) => (
+          {documentation?.sections.map((section) => (
             <article key={section.id} className="rounded-md border bg-card p-5">
               <div className="mb-3 flex items-start gap-3">
                 <div className="rounded-md bg-primary/10 p-2 text-primary">
@@ -43,9 +62,7 @@ function SystemDocsPage() {
                   <p className="text-xs text-muted-foreground">{section.audience}</p>
                 </div>
               </div>
-              <p className="mb-3 text-sm leading-relaxed text-muted-foreground">
-                {section.summary}
-              </p>
+              <p className="mb-3 text-sm leading-relaxed text-muted-foreground">{section.summary}</p>
               <ul className="space-y-2 text-sm">
                 {section.items.map((item) => (
                   <li key={item} className="flex gap-2">
@@ -58,19 +75,21 @@ function SystemDocsPage() {
           ))}
         </div>
 
-        <section className="rounded-md border bg-card p-5">
-          <div className="mb-3 flex items-center gap-2">
-            <FileText className="h-5 w-5 text-primary" />
-            <h2 className="text-base font-semibold">Arquivos versionados</h2>
-          </div>
-          <div className="grid gap-2 md:grid-cols-2">
-            {DOCUMENTATION_REFERENCE_FILES.map((file) => (
-              <div key={file} className="rounded-md border bg-muted/20 px-3 py-2 text-sm">
-                {file}
-              </div>
-            ))}
-          </div>
-        </section>
+        {documentation && (
+          <section className="rounded-md border bg-card p-5">
+            <div className="mb-3 flex items-center gap-2">
+              <FileText className="h-5 w-5 text-primary" />
+              <h2 className="text-base font-semibold">Arquivos versionados</h2>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2">
+              {documentation.referenceFiles.map((file) => (
+                <div key={file} className="rounded-md border bg-muted/20 px-3 py-2 text-sm">
+                  {file}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="rounded-md border bg-card p-5">
           <div className="mb-3 flex items-center gap-2">

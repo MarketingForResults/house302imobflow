@@ -89,7 +89,24 @@ async function assertRoles(
   email: string | null | undefined,
   allowedRoles: readonly string[],
 ) {
-  if (OWNER_EMAILS.has((email ?? "").toLowerCase())) return;
+  const normalizedEmail = (email ?? "").trim().toLowerCase();
+  const blockFilter = normalizedEmail
+    ? `user_id.eq.${userId},email.eq.${normalizedEmail}`
+    : `user_id.eq.${userId}`;
+  const { data: activeBlocks, error: blockError } = await admin
+    .from("security_user_blocks")
+    .select("id")
+    .eq("active", true)
+    .or(blockFilter)
+    .limit(1);
+  if (blockError && !isSchemaError(blockError)) {
+    throw new Error("Nao foi possivel validar o bloqueio de acesso.");
+  }
+  if (activeBlocks?.length) {
+    throw new Error("Este acesso esta bloqueado. Entre em contato com um administrador.");
+  }
+
+  if (OWNER_EMAILS.has(normalizedEmail)) return;
   const roles = await rolesFor(userId);
   if (!roles.some((role: string) => allowedRoles.includes(role))) {
     throw new Error("Apenas administradores ou Suporte de TI podem gerenciar seguranca.");

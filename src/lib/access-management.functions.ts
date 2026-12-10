@@ -66,6 +66,20 @@ async function ensurePortalAccessLink(data: PortalAccessPayload, invitedBy: stri
     throw new Error("Selecione um cliente para gerar o acesso");
   }
 
+  const table = data.role === "broker" ? "brokers" : "clients";
+  const entityId = data.role === "broker" ? data.brokerId : data.clientId;
+  const { data: registeredContact, error: contactError } = await admin
+    .from(table)
+    .select("email")
+    .eq("id", entityId)
+    .maybeSingle();
+  if (contactError) throw new Error("Nao foi possivel validar o cadastro para o convite.");
+  const registeredEmail = String(registeredContact?.email ?? "").trim().toLowerCase();
+  const requestedEmail = data.email.trim().toLowerCase();
+  if (!registeredEmail || registeredEmail !== requestedEmail) {
+    throw new Error("O convite deve usar o mesmo e-mail cadastrado para este cliente ou corretor.");
+  }
+
   const payload = buildAccessPayload(data, invitedBy);
 
   const existingQuery = admin

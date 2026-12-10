@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 // BCB SGS series codes
@@ -56,7 +55,15 @@ function parseIndexValue(value: string) {
 
 export const refreshEconomicIndexes = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    const { data: allowed, error: roleError } = await context.supabase.rpc("has_any_role", {
+      _user_id: context.userId,
+      _roles: ["master", "admin"],
+    });
+    if (roleError || !allowed) {
+      throw new Error("Apenas administradores podem atualizar os índices econômicos.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const results: RefreshIndexResult[] = [];
     for (const s of SERIES) {
       try {

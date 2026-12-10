@@ -200,25 +200,129 @@ async function persistAutentiqueSnapshot(admin: SupabaseClient<Database>, input:
   return data;
 }
 
+type LinkedContact = {
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+};
+
+async function bindSignersToDocumentContacts(
+  documentRow: any,
+  signers: z.infer<typeof SendDocumentSchema>["signers"],
+  db: SupabaseClient<Database>,
+) {
+  const anyDb = db as any;
+  let rentalContract: any = null;
+  let saleContract: any = null;
+
+  if (documentRow.rental_contract_id) {
+    const { data, error } = await anyDb
+      .from("rental_contracts")
+      .select("tenant_client_id, landlord_client_id, guarantor_client_id, broker_id")
+      .eq("id", documentRow.rental_contract_id)
+      .maybeSingle();
+    if (error) throw new Error("Nao foi possivel validar os contatos do contrato de aluguel.");
+    rentalContract = data;
+  }
+  if (documentRow.sale_contract_id) {
+    const { data, error } = await anyDb
+      .from("sale_contracts")
+      .select("buyer_client_id, seller_client_id, guarantor_client_id, broker_id")
+      .eq("id", documentRow.sale_contract_id)
+      .maybeSingle();
+    if (error) throw new Error("Nao foi possivel validar os contatos do contrato de venda.");
+    saleContract = data;
+  }
+
+  const clientIds = [...new Set([
+    documentRow.client_id,
+    documentRow.owner_id,
+    documentRow.tenant_id,
+    documentRow.buyer_id,
+    documentRow.seller_id,
+    documentRow.guarantor_id,
+    rentalContract?.tenant_client_id,
+    rentalContract?.landlord_client_id,
+    rentalContract?.guarantor_client_id,
+    saleContract?.buyer_client_id,
+    saleContract?.seller_client_id,
+    saleContract?.guarantor_client_id,
+  ].filter((id): id is string => typeof id === "string" && id.length > 0))];
+  const brokerIds = [...new Set([
+    documentRow.broker_id,
+    rentalContract?.broker_id,
+    saleContract?.broker_id,
+  ].filter((id): id is string => typeof id === "string" && id.length > 0))];
+
+  const [clientsResult, brokersResult, propertyResult] = await Promise.all([
+    clientIds.length
+      ? anyDb.from("clients").select("full_name, email, phone").in("id", clientIds)
+      : Promise.resolve({ data: [], error: null }),
+    brokerIds.length
+      ? anyDb.from("brokers").select("full_name, email, phone").in("id", brokerIds)
+      : Promise.resolve({ data: [], error: null }),
+    documentRow.property_id
+      ? anyDb.from("properties").select("owner_name, owner_email, owner_phone").eq("id", documentRow.property_id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+  if (clientsResult.error || brokersResult.error || propertyResult.error) {
+    throw new Error("Nao foi possivel validar os contatos vinculados ao documento.");
+  }
+
+  const contacts: LinkedContact[] = [
+    ...(clientsResult.data ?? []),
+    ...(brokersResult.data ?? []),
+  ];
+  if (propertyResult.data) {
+    contacts.push({
+      name: propertyResult.data.owner_name,
+      email: propertyResult.data.owner_email,
+      phone: propertyResult.data.owner_phone,
+    });
+  }
+
+  return signers.map((signer) => {
+    if (signer.deliveryMethod === "manual") return signer;
+
+    if (signer.deliveryMethod === "email") {
+      const email = signer.email?.trim().toLowerCase();
+      const contact = contacts.find((item) => item.email?.trim().toLowerCase() === email && email);
+      if (!contact) {
+        throw new Error("Todo signatário por e-mail deve usar o contato de uma pessoa vinculada ao documento.");
+      }
+      return { ...signer, name: contact.name ?? signer.name, email: contact.email, phone: contact.phone ?? signer.phone };
+    }
+
+    const phone = normalizePhone(signer.phone)?.replace(/\D/g, "");
+    const contact = contacts.find((item) => normalizePhone(item.phone)?.replace(/\D/g, "") === phone && phone);
+    if (!contact) {
+      throw new Error("Todo signatário por WhatsApp deve usar o telefone de uma pessoa vinculada ao documento.");
+    }
+    return { ...signer, name: contact.name ?? signer.name, email: contact.email ?? signer.email, phone: contact.phone };
+  });
+}
+
 export async function sendDocumentToAutentique(data: z.infer<typeof SendDocumentSchema>, context: Context) {
     await assertStaff(context.supabase, context.userId);
-    const admin = context.supabase;
+    const db = context.supabase;
 
-    const { data: documentRow, error: documentError } = await admin
+    const { data: documentRow, error: documentError } = await db
       .from("documents")
-      .select("id, code, title")
+      .select("id, code, title, client_id, broker_id, owner_id, tenant_id, buyer_id, seller_id, guarantor_id, property_id, rental_contract_id, sale_contract_id")
       .eq("id", data.documentId)
       .maybeSingle();
     if (documentError || !documentRow) {
       throw new Error(documentError?.message ?? "Documento nao encontrado.");
     }
 
-    const requestedSigners = data.signers.map((signer) => ({
+    const boundSigners = await bindSignersToDocumentContacts(documentRow, data.signers, db);
+    const requestedSigners = boundSigners.map((signer) => ({
       ...signer,
       email: signer.email?.trim().toLowerCase() || null,
       phone: normalizePhone(signer.phone),
     }));
-    const autentiqueSigners = data.signers.map(toAutentiqueSigner);
+    const autentiqueSigners = boundSigners.map(toAutentiqueSigner);
+    const { supabaseAdmin: privilegedAdmin } = await import("@/integrations/supabase/client.server");
 
     try {
       const file = base64ToBlob(data.fileBase64, "application/pdf");
@@ -240,7 +344,7 @@ export async function sendDocumentToAutentique(data: z.infer<typeof SendDocument
         sandbox: data.sandbox,
       });
 
-      const saved = await persistAutentiqueSnapshot(admin, {
+      const saved = await persistAutentiqueSnapshot(privilegedAdmin, {
         documentId: data.documentId,
         autentiqueDocument,
         requestedSigners,
@@ -261,9 +365,9 @@ export async function sendDocumentToAutentique(data: z.infer<typeof SendDocument
 
 export async function refreshAutentiqueDocumentStatus(data: z.infer<typeof SignatureSchema>, context: Context) {
     await assertStaff(context.supabase, context.userId);
-    const admin = context.supabase;
+    const db = context.supabase;
 
-    const { data: signature, error } = await admin
+    const { data: signature, error } = await db
       .from("document_signatures")
       .select("*")
       .eq("id", data.signatureId)
@@ -272,7 +376,8 @@ export async function refreshAutentiqueDocumentStatus(data: z.infer<typeof Signa
 
     try {
       const autentiqueDocument = await getAutentiqueDocument(signature.autentique_document_id);
-      const saved = await persistAutentiqueSnapshot(admin, {
+      const { supabaseAdmin: privilegedAdmin } = await import("@/integrations/supabase/client.server");
+      const saved = await persistAutentiqueSnapshot(privilegedAdmin, {
         signatureId: signature.id,
         documentId: signature.document_id,
         autentiqueDocument,
@@ -292,9 +397,9 @@ export async function refreshAutentiqueDocumentStatus(data: z.infer<typeof Signa
 
 export async function createAutentiqueSignatureLink(data: z.infer<typeof SignatureLinkSchema>, context: Context) {
     await assertStaff(context.supabase, context.userId);
-    const admin = context.supabase;
+    const db = context.supabase;
 
-    const { data: signatureRow, error } = await admin
+    const { data: signatureRow, error } = await db
       .from("document_signatures")
       .select("*")
       .eq("id", data.signatureId)
@@ -311,7 +416,8 @@ export async function createAutentiqueSignatureLink(data: z.infer<typeof Signatu
       const signers = currentSigners.map((signer: any) =>
         signer.public_id === data.publicId ? { ...signer, link } : signer,
       );
-      const { data: updated, error: updateError } = await admin
+      const { supabaseAdmin: privilegedAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: updated, error: updateError } = await privilegedAdmin
         .from("document_signatures")
         .update({ signers })
         .eq("id", data.signatureId)

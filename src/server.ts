@@ -1,6 +1,7 @@
 import "./lib/error-capture";
 
 import { updateAutentiqueSignatureFromWebhook } from "./lib/autentique/autentique-operations.server";
+import { isAutentiqueWebhookAuthorized } from "./lib/autentique/webhook-auth";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 
@@ -36,6 +37,13 @@ function jsonResponse(payload: unknown, status = 200): Response {
 async function handleAutentiqueWebhook(request: Request): Promise<Response> {
   if (request.method !== "POST") {
     return jsonResponse({ ok: false, error: "Metodo nao permitido." }, 405);
+  }
+  const webhookSecret = process.env["AUTENTIQUE_WEBHOOK_SECRET"];
+  if (!webhookSecret) {
+    return jsonResponse({ ok: false, error: "Webhook ainda não configurado." }, 503);
+  }
+  if (!isAutentiqueWebhookAuthorized(request, webhookSecret)) {
+    return jsonResponse({ ok: false, error: "Não autorizado." }, 401);
   }
 
   let payload: unknown;
