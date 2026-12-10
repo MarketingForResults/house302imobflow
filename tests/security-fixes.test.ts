@@ -1,6 +1,26 @@
 import { describe, expect, test } from "bun:test";
 import { sanitizeSpreadsheetCell, sanitizeSpreadsheetRow } from "../src/lib/spreadsheet-security";
 import { isAutentiqueWebhookAuthorized } from "../src/lib/autentique/webhook-auth";
+import { matchesRegisteredEmail, matchesRegisteredPhone } from "../src/lib/contact-authorization";
+
+describe("outbound recipient authorization", () => {
+  test("invitations accept only the registered email, ignoring case and spaces", () => {
+    expect(matchesRegisteredEmail(" Person@Example.test ", "person@example.test")).toBe(true);
+    expect(matchesRegisteredEmail("other@example.test", "person@example.test")).toBe(false);
+  });
+  test("missing contacts cannot authorize an email destination", () => {
+    expect(matchesRegisteredEmail("other@example.test", null)).toBe(false);
+    expect(matchesRegisteredEmail("", "")).toBe(false);
+  });
+  test("signature delivery accepts only the registered phone", () => {
+    expect(matchesRegisteredPhone("+44 20 7946 0018", "+442079460018")).toBe(true);
+    expect(matchesRegisteredPhone("+12025550123", "+442079460018")).toBe(false);
+  });
+  test("missing contacts cannot authorize a phone destination", () => {
+    expect(matchesRegisteredPhone(null, null)).toBe(false);
+    expect(matchesRegisteredPhone("+12025550123", "")).toBe(false);
+  });
+});
 
 describe("spreadsheet export safety", () => {
   test.each(["=1+1", "+SUM(A1:A2)", "-2+3", "@cmd", "  =HYPERLINK(\"https://example.test\")"])(

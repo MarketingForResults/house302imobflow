@@ -29,6 +29,13 @@
       "when": 1796946502941,
       "tag": "0003_secure_selected_financial_and_admin_actions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796946780245,
+      "tag": "0004_scope_selected_role_checks_to_caller",
+      "breakpoints": true
     }
   ]
 }

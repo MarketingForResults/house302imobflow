@@ -417,6 +417,11 @@ function PropertyEdit() {
     catch (error) { return toast.error(translatedErrorMessage(error)); }
     setSaving(true);
     const payload = normalizePropertyPayload(validated);
+    if (!isAdmin) {
+      delete payload.admin_review_notes;
+      delete payload.admin_reviewed_by;
+      delete payload.admin_reviewed_at;
+    }
 
     if (isNew) {
       const {

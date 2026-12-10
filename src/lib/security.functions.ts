@@ -2,10 +2,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-const admin = supabaseAdmin as any;
-const OWNER_EMAILS = new Set(["house302imob@gmail.com"]);
 const SECURITY_ROLES = ["master", "it_support", "admin"] as const;
 const SECURITY_ADMIN_ROLES = ["master", "admin"] as const;
 
@@ -78,39 +77,35 @@ function schemaMessage() {
   return "A estrutura de seguranca ainda nao foi aplicada no Supabase. Aplique as migrations e tente novamente.";
 }
 
-async function rolesFor(userId: string) {
-  const { data, error } = await admin.from("user_roles").select("role").eq("user_id", userId);
-  if (error) throw new Error("Nao foi possivel validar sua permissao de seguranca.");
-  return (data ?? []).map((row: any) => String(row.role));
-}
+type SecurityContext = {
+  userId: string;
+  claims?: { email?: string };
+  supabase: SupabaseClient<Database>;
+};
 
-async function assertRoles(
-  userId: string,
-  email: string | null | undefined,
-  allowedRoles: readonly string[],
-) {
-  const normalizedEmail = (email ?? "").trim().toLowerCase();
-  const blockFilter = normalizedEmail
-    ? `user_id.eq.${userId},email.eq.${normalizedEmail}`
-    : `user_id.eq.${userId}`;
-  const { data: activeBlocks, error: blockError } = await admin
-    .from("security_user_blocks")
-    .select("id")
-    .eq("active", true)
-    .or(blockFilter)
-    .limit(1);
-  if (blockError && !isSchemaError(blockError)) {
-    throw new Error("Nao foi possivel validar o bloqueio de acesso.");
-  }
-  if (activeBlocks?.length) {
-    throw new Error("Este acesso esta bloqueado. Entre em contato com um administrador.");
-  }
-
-  if (OWNER_EMAILS.has(normalizedEmail)) return;
-  const roles = await rolesFor(userId);
-  if (!roles.some((role: string) => allowedRoles.includes(role))) {
+async function assertRoles(context: SecurityContext, allowedRoles: readonly string[]) {
+  const { data: allowed, error: roleError } = await context.supabase.rpc("has_any_role", {
+    _user_id: context.userId,
+    _roles: [...allowedRoles],
+  });
+  if (roleError || !allowed) {
     throw new Error("Apenas administradores ou Suporte de TI podem gerenciar seguranca.");
   }
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin as any;
+  const normalizedEmail = (context.claims?.email ?? "").trim().toLowerCase();
+  const queries = [admin.from("security_user_blocks").select("id").eq("active", true).eq("user_id", context.userId).limit(1)];
+  if (normalizedEmail) {
+    queries.push(admin.from("security_user_blocks").select("id").eq("active", true).ilike("email", normalizedEmail.replace(/[%_]/g, "\\$&")).limit(1));
+  }
+  const results = await Promise.all(queries);
+  if (results.some((result) => result.error)) {
+    throw new Error("Nao foi possivel validar o bloqueio de acesso.");
+  }
+  if (results.some((result) => result.data?.length)) {
+    throw new Error("Este acesso esta bloqueado. Entre em contato com um administrador.");
+  }
+  return admin;
 }
 
 async function recordSecurityAudit(
@@ -136,7 +131,7 @@ async function recordSecurityAudit(
 export const getSecurityDashboardState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertRoles(context.userId, context.claims?.email, SECURITY_ROLES);
+    const admin = await assertRoles(context, SECURITY_ROLES);
 
     const [settingsResult, eventsResult, blocksResult] = await Promise.all([
       admin.from("security_settings").select("*").eq("id", true).maybeSingle(),
@@ -175,7 +170,7 @@ export const updateSecuritySettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SettingsPatchSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertRoles(context.userId, context.claims?.email, SECURITY_ADMIN_ROLES);
+    const admin = await assertRoles(context, SECURITY_ADMIN_ROLES);
 
     const { data: settings, error } = await admin
       .from("security_settings")
@@ -210,7 +205,7 @@ export const recordSecurityAuditEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => AuditEventSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertRoles(context.userId, context.claims?.email, SECURITY_ROLES);
+    const admin = await assertRoles(context, SECURITY_ROLES);
     await recordSecurityAudit(admin, context, data);
     return { ok: true };
   });
@@ -219,7 +214,7 @@ export const resolveSecurityEventAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => EventActionSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertRoles(context.userId, context.claims?.email, SECURITY_ROLES);
+    const admin = await assertRoles(context, SECURITY_ROLES);
     const now = new Date().toISOString();
 
     if (data.action === "blocked") {
@@ -269,7 +264,7 @@ export const unblockSecurityUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => UnblockSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertRoles(context.userId, context.claims?.email, SECURITY_ROLES);
+    const admin = await assertRoles(context, SECURITY_ROLES);
 
     const { error } = await admin
       .from("security_user_blocks")

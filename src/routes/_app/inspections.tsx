@@ -318,7 +318,7 @@ function InspectionsPage() {
       reminder_minutes: Number(inspection.reminder_minutes ?? 60),
       contact_notes: inspection.contact_notes || null,
       technical_notes: inspection.technical_notes || null,
-      review_notes: inspection.review_notes || null,
+      ...(isAdmin ? { review_notes: inspection.review_notes || null } : {}),
       status,
     };
     const { data, error } = await upsertInspection(payload, { select: true });
@@ -379,7 +379,7 @@ function InspectionsPage() {
       reminder_minutes: Number(inspection.reminder_minutes ?? 60),
       contact_notes: inspection.contact_notes || null,
       technical_notes: inspection.technical_notes,
-      review_notes: inspection.review_notes || null,
+      ...(isAdmin ? { review_notes: inspection.review_notes || null } : {}),
       status: "completed",
     };
     const { data, error } = await upsertInspection(payload, { select: true });

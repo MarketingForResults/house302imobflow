@@ -5,6 +5,7 @@ import { BookOpenText, FileText, LockKeyhole, ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { getSystemDocumentation } from "@/lib/system-documentation.functions";
 import { translatedErrorMessage } from "@/lib/error-messages";
+import { useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/_app/system-docs")({
   head: () => pageMetadata("Documentação", "Consulta à documentação dos processos House 302."),
@@ -12,9 +13,11 @@ export const Route = createFileRoute("/_app/system-docs")({
 });
 
 function SystemDocsPage() {
+  const { user } = useAuth();
   const { data: documentation, isLoading, error } = useQuery({
-    queryKey: ["system-documentation"],
+    queryKey: ["system-documentation", user?.id],
     queryFn: () => getSystemDocumentation(),
+    enabled: Boolean(user),
     retry: false,
     staleTime: 5 * 60 * 1000,
   });

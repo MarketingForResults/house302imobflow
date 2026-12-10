@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { matchesRegisteredEmail, matchesRegisteredPhone } from "@/lib/contact-authorization";
 import {
   createAutentiqueDocument,
   createSignatureLink,
@@ -272,7 +273,7 @@ async function bindSignersToDocumentContacts(
   const contacts: LinkedContact[] = [
     ...(clientsResult.data ?? []),
     ...(brokersResult.data ?? []),
-  ];
+  ].map((contact) => ({ name: contact.full_name, email: contact.email, phone: contact.phone }));
   if (propertyResult.data) {
     contacts.push({
       name: propertyResult.data.owner_name,
@@ -286,7 +287,7 @@ async function bindSignersToDocumentContacts(
 
     if (signer.deliveryMethod === "email") {
       const email = signer.email?.trim().toLowerCase();
-      const contact = contacts.find((item) => item.email?.trim().toLowerCase() === email && email);
+      const contact = contacts.find((item) => matchesRegisteredEmail(email ?? "", item.email));
       if (!contact) {
         throw new Error("Todo signatário por e-mail deve usar o contato de uma pessoa vinculada ao documento.");
       }
@@ -294,7 +295,7 @@ async function bindSignersToDocumentContacts(
     }
 
     const phone = normalizePhone(signer.phone)?.replace(/\D/g, "");
-    const contact = contacts.find((item) => normalizePhone(item.phone)?.replace(/\D/g, "") === phone && phone);
+    const contact = contacts.find((item) => matchesRegisteredPhone(phone, normalizePhone(item.phone)));
     if (!contact) {
       throw new Error("Todo signatário por WhatsApp deve usar o telefone de uma pessoa vinculada ao documento.");
     }

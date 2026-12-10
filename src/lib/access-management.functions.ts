@@ -3,10 +3,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import { matchesRegisteredEmail } from "@/lib/contact-authorization";
 
 const AccessRoleSchema = z.enum(["owner", "tenant", "broker"]);
-const admin = supabaseAdmin as any;
 
 const InviteAccessSchema = z.object({
   email: z.string().email(),
@@ -28,12 +29,14 @@ type PortalAccessPayload = {
   brokerId?: string | null;
 };
 
-async function assertAdmin(userId: string) {
-  const { data, error } = await admin.rpc("has_role", {
-    _user_id: userId,
-    _role: "admin",
+async function assertAdmin(context: { userId: string; supabase: SupabaseClient<Database> }) {
+  const { data, error } = await context.supabase.rpc("has_any_role", {
+    _user_id: context.userId,
+    _roles: ["master", "admin"],
   });
   if (error || !data) throw new Error("Apenas administradores podem gerenciar acessos");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as any;
 }
 
 function getRedirectUrl() {
@@ -58,7 +61,7 @@ function buildAccessPayload(data: PortalAccessPayload, invitedBy: string) {
   };
 }
 
-async function ensurePortalAccessLink(data: PortalAccessPayload, invitedBy: string) {
+async function ensurePortalAccessLink(admin: any, data: PortalAccessPayload, invitedBy: string) {
   if (data.role === "broker" && !data.brokerId) {
     throw new Error("Selecione um corretor para gerar o acesso");
   }
@@ -75,8 +78,7 @@ async function ensurePortalAccessLink(data: PortalAccessPayload, invitedBy: stri
     .maybeSingle();
   if (contactError) throw new Error("Nao foi possivel validar o cadastro para o convite.");
   const registeredEmail = String(registeredContact?.email ?? "").trim().toLowerCase();
-  const requestedEmail = data.email.trim().toLowerCase();
-  if (!registeredEmail || registeredEmail !== requestedEmail) {
+  if (!matchesRegisteredEmail(data.email, registeredEmail)) {
     throw new Error("O convite deve usar o mesmo e-mail cadastrado para este cliente ou corretor.");
   }
 
@@ -103,7 +105,7 @@ async function ensurePortalAccessLink(data: PortalAccessPayload, invitedBy: stri
   return { payload, link };
 }
 
-async function generateManualAuthLink(email: string, metadata: any, redirectTo?: string) {
+async function generateManualAuthLink(admin: any, email: string, metadata: any, redirectTo?: string) {
   const attempts = [
     { type: "invite", label: "convite" },
     { type: "magiclink", label: "link magico" },
@@ -145,6 +147,7 @@ async function generateManualAuthLink(email: string, metadata: any, redirectTo?:
 }
 
 async function attachPortalUser(
+  admin: any,
   link: any,
   userId: string | null,
   role: string,
@@ -165,9 +168,9 @@ export const invitePortalAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => InviteAccessSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const admin = await assertAdmin(context);
 
-    const { payload, link } = await ensurePortalAccessLink(data, context.userId);
+    const { payload, link } = await ensurePortalAccessLink(admin, data, context.userId);
     const redirectTo = getRedirectUrl();
     const inviteMetadata = {
       full_name: payload.full_name,
@@ -182,7 +185,7 @@ export const invitePortalAccess = createServerFn({ method: "POST" })
       },
     );
 
-    const generated = await generateManualAuthLink(payload.email, inviteMetadata, redirectTo);
+    const generated = await generateManualAuthLink(admin, payload.email, inviteMetadata, redirectTo);
     const actionLink = generated.actionLink;
 
     if (inviteError && !actionLink) {
@@ -190,7 +193,7 @@ export const invitePortalAccess = createServerFn({ method: "POST" })
     }
 
     const userId = invite?.user?.id ?? generated.userId ?? null;
-    await attachPortalUser(link, userId, data.role, data.brokerId);
+    await attachPortalUser(admin, link, userId, data.role, data.brokerId);
 
     return {
       ok: true,
@@ -208,22 +211,22 @@ export const generateManualPortalAccessLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => InviteAccessSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const admin = await assertAdmin(context);
 
-    const { payload, link } = await ensurePortalAccessLink(data, context.userId);
+    const { payload, link } = await ensurePortalAccessLink(admin, data, context.userId);
     const redirectTo = getRedirectUrl();
     const metadata = {
       full_name: payload.full_name,
       portal_role: payload.role,
       portal_access_id: link.id,
     };
-    const generated = await generateManualAuthLink(payload.email, metadata, redirectTo);
+    const generated = await generateManualAuthLink(admin, payload.email, metadata, redirectTo);
 
     if (!generated.actionLink) {
       throw new Error(generated.error ?? "Nao foi possivel gerar o link manual");
     }
 
-    await attachPortalUser(link, generated.userId, data.role, data.brokerId);
+    await attachPortalUser(admin, link, generated.userId, data.role, data.brokerId);
 
     return {
       ok: true,
@@ -239,7 +242,7 @@ export const revokePortalAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => RevokeAccessSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const admin = await assertAdmin(context);
 
     const { data: link, error: linkError } = await admin
       .from("portal_access_links")
