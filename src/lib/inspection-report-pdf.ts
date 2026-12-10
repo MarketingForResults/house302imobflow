@@ -24,6 +24,7 @@ export interface InspectionReportInput {
     notes?: string | null;
     rental_contract_id?: string | null;
     sale_contract_id?: string | null;
+    contract_code?: string | null;
   } | null;
   brokerName: string;
   inspectorName: string;
@@ -100,7 +101,7 @@ export async function generateInspectionReportPdf(input: InspectionReportInput) 
     paragraph("Corretor responsável", input.brokerName),
     paragraph("Vistoriador", input.inspectorName),
     paragraph("Registro emitido em", issuedAt),
-    paragraph("Contrato", input.appointment?.rental_contract_id ? "Contrato de locação vinculado" : input.appointment?.sale_contract_id ? "Contrato de compra e venda vinculado" : "Sem contrato vinculado"),
+    paragraph("Contrato", input.appointment?.contract_code ?? (input.appointment?.rental_contract_id ? "Contrato de locação vinculado" : input.appointment?.sale_contract_id ? "Contrato de compra e venda vinculado" : "Sem contrato vinculado")),
     "<h2>REGISTROS DE CONTATO E OBSERVAÇÕES</h2>",
     `<p>${escapeHtml(input.contactNotes || "Não informado").replace(/\n/g, "<br>")}</p>`,
     "<h2>PARECER TÉCNICO</h2>",
