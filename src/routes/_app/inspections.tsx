@@ -561,18 +561,8 @@ function InspectionsPage() {
         ...savedReport.report_data,
         reportNumber: savedReport.report_number,
       };
-      const { error: snapshotError } = await (supabase as any)
-        .from("inspection_reports")
-        .update({ report_data: immutableSnapshot })
-        .eq("id", savedReport.id);
-      // Issued records are immutable; the server-generated report number is injected only in the PDF copy.
-      if (snapshotError) {
-        await generateInspectionReportPdf(immutableSnapshot);
-        toast.warning("Laudo gerado. O histórico foi salvo, mas o número não pôde ser atualizado no snapshot.");
-      } else {
-        await generateInspectionReportPdf(immutableSnapshot);
-        toast.success(`Laudo ${savedReport.report_number} emitido e registrado no histórico.`);
-      }
+      await generateInspectionReportPdf(immutableSnapshot);
+      toast.success(`Laudo ${savedReport.report_number} emitido e registrado no histórico.`);
       await refetchReportHistory();
     } catch (error: any) {
       toast.error(translatedErrorMessage(error, "Não foi possível emitir o laudo de vistoria."));
@@ -583,7 +573,7 @@ function InspectionsPage() {
 
   async function downloadSavedInspectionReport(report: any) {
     try {
-      await generateInspectionReportPdf(report.report_data);
+      await generateInspectionReportPdf({ ...report.report_data, reportNumber: report.report_number });
     } catch (error: any) {
       toast.error(translatedErrorMessage(error, "Não foi possível gerar novamente o PDF."));
     }
