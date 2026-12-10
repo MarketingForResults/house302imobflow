@@ -6,7 +6,7 @@ Auditoria estática do repositório `MarketingForResults/house302imobflow`, base
 
 Revisão do código versionado, funções server-side, configuração CI/CD, migrations localizadas e testes existentes. Não houve acesso ao painel Supabase de produção, secrets do GitHub, logs, dados reais ou configuração do hosting. Os achados são de código/configuração, não evidência de exploração.
 
-## Achados confirmados
+## Achados e correções
 
 ### SEC-001 — Escalonamento de privilégio na gestão de usuários
 - Severidade: Crítica.
@@ -27,12 +27,15 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 - Continha project ID, URL e publishable/anon key do Supabase, valores públicos destinados ao cliente, não equivalentes à service_role. Mesmo assim, arquivos de ambiente locais não devem ser versionados.
 - Correção nesta branch: removido `.env` e adicionado ao `.gitignore`; mantido `.env.example`.
 
-## Riscos para próximas rodadas
-
 ### SEC-004 — Autenticidade do webhook Autentique
 - Severidade: Alta.
-- `src/server.ts` processa o payload sem validar HMAC do cabeçalho `X-Autentique-Signature`.
-- A documentação oficial descreve HMAC-SHA256 e comparação segura. Implementar validação com segredo de ambiente e testes de assinatura válida/inválida antes de habilitar produção.
+- Arquivo: `src/server.ts`.
+- O endpoint processava payloads sem validar a assinatura HMAC.
+- Correção nesta branch: valida `X-Autentique-Signature` com HMAC-SHA256 sobre o corpo HTTP bruto antes do JSON parse e do processamento; falha fechada com 503 se `AUTENTIQUE_WEBHOOK_SECRET` não estiver configurado e 401 para assinatura ausente/inválida.
+- Testes: `tests/autentique-webhook-security.test.ts` cobre assinatura válida, corpo alterado, segredo errado e cabeçalhos ausentes/malformados.
+- Configuração necessária: cadastrar o segredo disponibilizado no painel de webhook da Autentique como secret `AUTENTIQUE_WEBHOOK_SECRET` no ambiente de execução. Até configurar, os webhooks serão rejeitados (503).
+
+## Riscos para próximas rodadas
 
 ### SEC-005 — Revisão de RLS e Storage
 - Severidade: Alta / pendente de validação.
@@ -51,6 +54,9 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 - `src/lib/admin-role-guard.ts`
 - `src/lib/users-admin.functions.ts`
 - `tests/admin-role-guard.test.ts`
+- `src/lib/autentique/webhook-security.ts`
+- `src/server.ts`
+- `tests/autentique-webhook-security.test.ts`
 - `.github/workflows/security-tests.yml`
 - `package.json`
 - remoção de `.github/workflows/supabase-migrations.yml`
@@ -60,5 +66,6 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 
 - CI do GitHub Actions deve executar `bun test` no Pull Request.
 - Executar build/lint e testes de integração com Supabase de homologação.
-- Revisar policies efetivas e webhook HMAC na próxima rodada.
+- Revisar policies efetivas e testar cada perfil.
+- Fazer secret scanning do histórico Git e auditoria de dependências.
 - Não aplicar migrations sem confirmar project ref, backup e ambiente.
