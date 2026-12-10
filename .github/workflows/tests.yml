@@ -2,7 +2,7 @@ name: Tests and static checks
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/start-inspection-from-agenda]
   push:
     branches: [main]
 
