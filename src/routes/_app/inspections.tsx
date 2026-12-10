@@ -1,4 +1,5 @@
 import { pageMetadata } from "@/lib/page-metadata";
+import { InspectionAgenda } from "@/components/inspection-agenda";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -513,6 +514,8 @@ function InspectionsPage() {
 
 
       <div className="p-4 md:p-8">
+        <InspectionAgenda />
+        <h2 className="mb-4 text-lg font-semibold">Vistorias técnicas de captação</h2>
         <div className="overflow-x-auto rounded-lg border bg-card">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">

@@ -30,6 +30,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import logo from "@/assets/logo-house302.png";
 import logoIcon from "@/assets/logo-house302-icon.png";
 import { AppTopbar } from "@/components/app-topbar";
+import { InspectionAgenda } from "@/components/inspection-agenda";
 import { ForcePasswordChange } from "@/components/force-password-change";
 import { generateDocumentPdf } from "@/lib/pdf-utils";
 import { richTextToPlainText } from "@/lib/doc-placeholders";
@@ -729,6 +730,7 @@ function PortalDashboardArea({ email, roles }: { email?: string; roles: string[]
 
   return (
     <>
+      <InspectionAgenda />
       <section className="rounded-md border bg-card p-5">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>

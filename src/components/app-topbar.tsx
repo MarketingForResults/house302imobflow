@@ -27,6 +27,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { formatRoles } from "@/lib/permissions";
+import { useInspectionReminders } from "@/components/inspection-reminders";
+import { appointmentDate } from "@/lib/inspection-agenda";
 
 export function AppTopbar({
   onOpenMobileMenu,
@@ -40,6 +42,7 @@ export function AppTopbar({
   const { user, roles, signOut } = useAuth();
   const { theme, setTheme } = useUiPreferences();
   const navigate = useNavigate();
+  const inspectionReminders = useInspectionReminders();
 
   const { data: alerts = [] } = useQuery({
     queryKey: ["topbar-alerts"],
@@ -70,7 +73,7 @@ export function AppTopbar({
     refetchInterval: 60_000,
   });
 
-  const totalAlerts = alerts.reduce((sum, item) => sum + item.value, 0);
+  const totalAlerts = alerts.reduce((sum, item) => sum + item.value, 0) + inspectionReminders.length;
   const initials = (user?.email ?? "?").slice(0, 2).toUpperCase();
   const doSignOut = () => signOut().then(() => navigate({ to: "/" }));
 
@@ -133,7 +136,8 @@ export function AppTopbar({
           </PopoverTrigger>
           <PopoverContent align="start" className="w-80 p-0">
             <div className="border-b px-3 py-2 text-sm font-semibold">Pendencias da operacao</div>
-            {alerts.length === 0 ? (
+            {inspectionReminders.map(row => <Link key={row.id} to="/inspections" className="block border-b px-3 py-2 text-sm hover:bg-muted"><strong>Vistoria {row.properties?.code}</strong><div>{appointmentDate(row.scheduled_at)}</div></Link>)}
+            {alerts.length === 0 && inspectionReminders.length === 0 ? (
               <div className="px-3 py-6 text-center text-xs text-muted-foreground">
                 Nenhuma pendencia no momento.
               </div>

@@ -1419,6 +1419,87 @@ export type Database = {
         }
         Relationships: []
       }
+      inspection_appointments: {
+        Row: {
+          assigned_broker_id: string
+          created_at: string
+          created_by: string
+          id: string
+          notes: string
+          property_id: string
+          purpose: string
+          reminder_minutes: number
+          rental_contract_id: string | null
+          requested_by: string
+          sale_contract_id: string | null
+          scheduled_at: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_broker_id: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string
+          property_id: string
+          purpose?: string
+          reminder_minutes?: number
+          rental_contract_id?: string | null
+          requested_by?: string
+          sale_contract_id?: string | null
+          scheduled_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_broker_id?: string
+          created_at?: string
+          created_by?: string
+          id?: string
+          notes?: string
+          property_id?: string
+          purpose?: string
+          reminder_minutes?: number
+          rental_contract_id?: string | null
+          requested_by?: string
+          sale_contract_id?: string | null
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspection_appointments_assigned_broker_id_fkey"
+            columns: ["assigned_broker_id"]
+            isOneToOne: false
+            referencedRelation: "brokers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspection_appointments_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspection_appointments_rental_contract_id_fkey"
+            columns: ["rental_contract_id"]
+            isOneToOne: false
+            referencedRelation: "rental_contracts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspection_appointments_sale_contract_id_fkey"
+            columns: ["sale_contract_id"]
+            isOneToOne: false
+            referencedRelation: "sale_contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inspection_images: {
         Row: {
           created_at: string
@@ -2833,6 +2914,10 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      can_schedule_inspection: {
+        Args: { _broker_id: string; _property_id: string }
+        Returns: boolean
+      }
       generate_rental_payments: {
         Args: { _contract_id: string; _months?: number }
         Returns: number
@@ -2851,6 +2936,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      inspection_appointment_options: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       is_finance_user: { Args: { _user_id: string }; Returns: boolean }
       is_master_operator: { Args: { _user_id: string }; Returns: boolean }

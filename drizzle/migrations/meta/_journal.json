@@ -8,6 +8,20 @@
       "when": 1796748200040,
       "tag": "0000_repair_registration_schema_and_private_access",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796871505048,
+      "tag": "0001_inspection_appointments_and_linked_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796871623439,
+      "tag": "0002_inspection_options_contract_broker_scope",
+      "breakpoints": true
     }
   ]
 }
