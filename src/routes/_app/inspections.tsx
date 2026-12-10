@@ -504,6 +504,24 @@ function InspectionsPage() {
       const inspectorName = authData.user.user_metadata?.full_name
         ?? authData.user.email
         ?? "Usuário autenticado";
+      let contractCode: string | null = null;
+      if (activeAppointment?.rental_contract_id) {
+        const { data, error } = await supabase
+          .from("rental_contracts")
+          .select("code")
+          .eq("id", activeAppointment.rental_contract_id)
+          .maybeSingle();
+        if (error) throw error;
+        contractCode = data?.code ?? null;
+      } else if (activeAppointment?.sale_contract_id) {
+        const { data, error } = await supabase
+          .from("sale_contracts")
+          .select("code")
+          .eq("id", activeAppointment.sale_contract_id)
+          .maybeSingle();
+        if (error) throw error;
+        contractCode = data?.code ?? null;
+      }
       const issuedAt = new Date().toISOString();
       const reportData = {
         property: {
@@ -528,6 +546,7 @@ function InspectionsPage() {
           notes: activeAppointment.notes,
           rental_contract_id: activeAppointment.rental_contract_id,
           sale_contract_id: activeAppointment.sale_contract_id,
+          contract_code: contractCode,
         } : {
           scheduled_at: inspection.scheduled_at,
           purpose: null,
