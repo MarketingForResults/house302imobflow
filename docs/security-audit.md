@@ -13,7 +13,8 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 - Arquivos: `src/lib/users-admin.functions.ts`, `supabase/migrations/20261210000000_harden_user_roles_mutations.sql`.
 - Criar/alterar papéis aceitava `master` de qualquer ator `admin`; resetar senha e excluir usuários não protegiam contas master. Além disso, a policy antiga `roles admin manage` permitia que clientes autenticados com papel admin escrevessem diretamente em `user_roles`, contornando a camada server-side.
 - Correção nesta branch: somente master pode criar/promover master ou alterar/resetar/excluir conta com papel master. A policy ampla foi removida e escrita direta por `authenticated` foi revogada; mutações de papéis passam pelas funções server-side confiáveis.
-- Testes: `tests/admin-role-guard.test.ts` cobre a regra de autorização; `tests/user-roles-migration.test.ts` protege a migration contra regressão textual. O teste de integração RLS real ainda precisa ser executado em Supabase de homologação.
+- Também foi identificado que funções `SECURITY DEFINER` (`has_role`, `is_staff`, `has_any_role` e auxiliares) estavam com execução concedida a `anon` em migrations anteriores ou herdavam execução de `PUBLIC`. Migration adicional revoga execução anônima e preserva `authenticated` para as policies RLS.
+- Testes: `tests/admin-role-guard.test.ts`, `tests/user-roles-migration.test.ts` e `tests/role-helper-grants.test.ts` cobrem as regras e migrations. O teste de integração RLS real ainda precisa ser executado em Supabase de homologação.
 
 ### SEC-002 — Workflow de migrations apontava para projeto Supabase divergente
 - Severidade: Crítica.
@@ -55,7 +56,9 @@ Revisão do código versionado, funções server-side, configuração CI/CD, mig
 - `src/lib/users-admin.functions.ts`
 - `tests/admin-role-guard.test.ts`
 - `tests/user-roles-migration.test.ts`
+- `tests/role-helper-grants.test.ts`
 - `supabase/migrations/20261210000000_harden_user_roles_mutations.sql`
+- `supabase/migrations/20261210000100_restrict_role_helper_execution.sql`
 - `src/lib/autentique/webhook-security.ts`
 - `src/server.ts`
 - `tests/autentique-webhook-security.test.ts`
