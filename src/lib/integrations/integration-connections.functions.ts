@@ -2,9 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
-
-const admin = supabaseAdmin as any;
+import { assertIntegrationAvailable } from "@/lib/integrations/availability";
 
 const AuthTypeSchema = z.enum(["oauth", "api_key", "webhook", "server_secret", "manual"]);
 
@@ -61,7 +59,7 @@ function isSchemaError(error: unknown) {
   );
 }
 
-async function assertIntegrationManager(userId: string) {
+async function assertIntegrationManager(userId: string, admin: any) {
   const { data, error } = await admin
     .from("user_roles")
     .select("role")
@@ -99,7 +97,9 @@ function buildConnectionPayload(data: z.infer<typeof SaveConnectionSchema>, user
 export const listIntegrationWorkspaceState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertIntegrationManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
+    await assertIntegrationManager(context.userId, admin);
 
     const [
       { data: settings, error: settingsError },
@@ -124,8 +124,11 @@ export const saveIntegrationConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => SaveConnectionSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertIntegrationManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
+    await assertIntegrationManager(context.userId, admin);
 
+    assertIntegrationAvailable(data.connectorId);
     const payload = buildConnectionPayload(data, context.userId);
     const query = data.id
       ? admin.from("integration_connections").update(payload).eq("id", data.id)
@@ -158,8 +161,11 @@ export const setIntegrationConnectorEnabled = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ConnectorToggleSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertIntegrationManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
+    await assertIntegrationManager(context.userId, admin);
 
+    if (data.enabled) assertIntegrationAvailable(data.connectorId);
     const now = new Date().toISOString();
     const { data: setting, error } = await admin
       .from("integration_connector_settings")
@@ -201,7 +207,9 @@ export const disableIntegrationConnection = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ConnectionToggleSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertIntegrationManager(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
+    await assertIntegrationManager(context.userId, admin);
 
     const { data: connection, error } = await admin
       .from("integration_connections")

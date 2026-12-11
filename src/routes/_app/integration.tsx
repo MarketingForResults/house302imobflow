@@ -8,7 +8,6 @@ import {
   Boxes,
   Check,
   Clock,
-  Download,
   ExternalLink,
   Info,
   Plus,
@@ -18,11 +17,9 @@ import {
   RefreshCw,
   Search,
   Settings2,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { syncPropertyToWordPress } from "@/lib/wordpress-sync.functions";
+import { WORDPRESS_DISABLED_MESSAGE } from "@/lib/integrations/availability";
 import {
   INTEGRATION_CATEGORIES,
   INTEGRATION_CONNECTORS,
@@ -63,101 +60,6 @@ import { getAutentiqueConnectionStatus } from "@/lib/autentique/autentique.funct
 
 export const Route = createFileRoute("/_app/integration")({
   head: () => pageMetadata("Integrações", "Gestão das conexões de serviços House 302."), component: IntegrationPage });
-
-const PLUGIN_PHP = `<?php
-/**
- * Plugin Name: ImobiFlow Sync
- * Description: Receives property data from ImobiFlow CRM and creates/updates WordPress posts.
- * Version: 1.0.0
- * Author: ImobiFlow
- */
-
-if (!defined('ABSPATH')) exit;
-
-define('IMOBIFLOW_API_KEY_OPTION', 'imobiflow_api_key');
-define('IMOBIFLOW_CPT', 'imovel'); // change if your JetEngine CPT slug is different
-
-add_action('rest_api_init', function () {
-  register_rest_route('imobiflow/v1', '/properties', [
-    'methods'  => 'POST',
-    'callback' => 'imobiflow_handle_property',
-    'permission_callback' => '__return_true',
-  ]);
-});
-
-function imobiflow_validate_token(WP_REST_Request $req) {
-  $auth = $req->get_header('authorization');
-  if (!$auth || stripos($auth, 'Bearer ') !== 0) return false;
-  $token = trim(substr($auth, 7));
-  $expected = get_option(IMOBIFLOW_API_KEY_OPTION);
-  return $expected && hash_equals($expected, $token);
-}
-
-function imobiflow_handle_property(WP_REST_Request $req) {
-  if (!imobiflow_validate_token($req)) {
-    return new WP_REST_Response(['error' => 'Unauthorized'], 401);
-  }
-  $d = $req->get_json_params();
-  if (empty($d['code'])) return new WP_REST_Response(['error' => 'code required'], 400);
-
-  $post_id = !empty($d['wp_post_id']) ? intval($d['wp_post_id']) : 0;
-  $args = [
-    'post_type'    => IMOBIFLOW_CPT,
-    'post_status'  => $d['status'] === 'sold' ? 'draft' : 'publish',
-    'post_title'   => !empty($d['title']) ? $d['title'] : $d['code'],
-    'post_content' => isset($d['description']) ? $d['description'] : '',
-  ];
-  if ($post_id && get_post($post_id)) {
-    $args['ID'] = $post_id;
-    wp_update_post($args);
-  } else {
-    $post_id = wp_insert_post($args);
-  }
-  if (!$post_id || is_wp_error($post_id)) {
-    return new WP_REST_Response(['error' => 'failed to save post'], 500);
-  }
-
-  $meta_keys = ['code','type','status','price','area_m2','bedrooms','bathrooms','suites',
-    'parking_spaces','furnished','planned_furniture','financed','accepts_trade','exclusive',
-    'state','city','neighborhood','address','latitude','longitude','video_url','tour_url','broker_name'];
-  foreach ($meta_keys as $k) {
-    if (array_key_exists($k, $d)) update_post_meta($post_id, $k, $d[$k]);
-  }
-
-  if (!empty($d['images']) && is_array($d['images'])) {
-    update_post_meta($post_id, 'gallery', $d['images']);
-    if (!function_exists('media_sideload_image')) {
-      require_once ABSPATH . 'wp-admin/includes/media.php';
-      require_once ABSPATH . 'wp-admin/includes/file.php';
-      require_once ABSPATH . 'wp-admin/includes/image.php';
-    }
-    if (!has_post_thumbnail($post_id)) {
-      $thumb_id = media_sideload_image($d['images'][0], $post_id, null, 'id');
-      if (!is_wp_error($thumb_id)) set_post_thumbnail($post_id, $thumb_id);
-    }
-  }
-
-  return new WP_REST_Response(['id' => $post_id, 'ok' => true], 200);
-}
-
-add_action('admin_menu', function () {
-  add_options_page('ImobiFlow Sync', 'ImobiFlow Sync', 'manage_options', 'imobiflow-sync', 'imobiflow_settings_page');
-});
-function imobiflow_settings_page() {
-  if (!current_user_can('manage_options')) return;
-  if (isset($_POST['imobiflow_api_key'])) {
-    check_admin_referer('imobiflow_save');
-    update_option(IMOBIFLOW_API_KEY_OPTION, sanitize_text_field($_POST['imobiflow_api_key']));
-    echo '<div class="updated"><p>API Key saved.</p></div>';
-  }
-  $key = esc_attr(get_option(IMOBIFLOW_API_KEY_OPTION, ''));
-  echo '<div class="wrap"><h1>ImobiFlow Sync</h1>
-    <form method="post"><table class="form-table"><tr><th>API Key</th>
-    <td><input type="text" name="imobiflow_api_key" value="' . $key . '" class="regular-text" /></td></tr></table>'
-    . wp_nonce_field('imobiflow_save', '_wpnonce', true, false)
-    . get_submit_button('Save') . '</form></div>';
-}
-`;
 
 const STATUS_LABEL: Record<IntegrationStatus, string> = {
   enabled: "Ativo",
@@ -451,14 +353,11 @@ function IntegrationPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<IntegrationCategory | "all" | "enabled">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [wpUrl, setWpUrl] = useState("");
-  const [apiKey, setApiKey] = useState("");
   const [connectionConnector, setConnectionConnector] = useState<IntegrationConnector | null>(null);
   const [connectionForm, setConnectionForm] = useState<ConnectionForm | null>(null);
   const [savingConnection, setSavingConnection] = useState(false);
   const [togglingConnectorId, setTogglingConnectorId] = useState<string | null>(null);
   const [disablingConnectionId, setDisablingConnectionId] = useState<string | null>(null);
-  const sync = useServerFn(syncPropertyToWordPress);
   const listWorkspaceState = useServerFn(listIntegrationWorkspaceState);
   const saveConnection = useServerFn(saveIntegrationConnection);
   const setConnectorEnabled = useServerFn(setIntegrationConnectorEnabled);
@@ -507,47 +406,16 @@ function IntegrationPage() {
   }
 
   function isConnectorEnabled(connector: IntegrationConnector) {
+    if (connector.id === "wordpress") return false;
     const setting = settingFor(connector.id);
     if (setting) return setting.enabled !== false && setting.status !== "disabled";
     return connector.status === "enabled";
   }
 
   useEffect(() => {
-    setWpUrl(localStorage.getItem("imobiflow.wpUrl") ?? "");
-    setApiKey(localStorage.getItem("imobiflow.wpKey") ?? "");
+    localStorage.removeItem("imobiflow.wpUrl");
+    localStorage.removeItem("imobiflow.wpKey");
   }, []);
-
-  function saveWordPressConfig() {
-    localStorage.setItem("imobiflow.wpUrl", wpUrl);
-    localStorage.setItem("imobiflow.wpKey", apiKey);
-    toast.success("Configuração WordPress salva");
-  }
-
-  const { data: props = [] } = useQuery({
-    queryKey: ["properties-sync"],
-    queryFn: async () =>
-      (
-        await supabase
-          .from("properties")
-          .select("id, code, title, status, wp_post_id, wp_synced_at")
-          .order("created_at", { ascending: false })
-      ).data ?? [],
-    enabled: selectedConnector?.id === "wordpress",
-  });
-
-  const { data: logs = [] } = useQuery({
-    queryKey: ["wp-logs"],
-    queryFn: async () =>
-      (
-        await supabase
-          .from("wp_sync_logs")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(20)
-      ).data ?? [],
-    enabled: selectedConnector?.id === "wordpress",
-    refetchInterval: selectedConnector?.id === "wordpress" ? 5000 : false,
-  });
 
   const autentiqueStatusQuery = useQuery({
     queryKey: ["autentique-connection-status"],
@@ -555,25 +423,6 @@ function IntegrationPage() {
     enabled: selectedConnector?.id === "autentique",
     retry: false,
   });
-
-  async function syncOne(propertyId: string) {
-    if (!wpUrl || !apiKey) return toast.error("Configure URL e API Key primeiro");
-    try {
-      await sync({ data: { propertyId, wpUrl, apiKey } });
-      toast.success("Sincronizado");
-    } catch (error: any) {
-      toast.error(translatedErrorMessage(error, "Nao foi possivel sincronizar."));
-    }
-  }
-
-  function downloadPlugin() {
-    const blob = new Blob([PLUGIN_PHP], { type: "application/x-php" });
-    const anchor = document.createElement("a");
-    anchor.href = URL.createObjectURL(blob);
-    anchor.download = "imobiflow-sync.php";
-    anchor.click();
-    URL.revokeObjectURL(anchor.href);
-  }
 
   function openConnectionDialog(connector: IntegrationConnector) {
     setConnectionConnector(connector);
@@ -756,15 +605,6 @@ function IntegrationPage() {
               connections={connectionsFor(selectedConnector.id)}
               togglingConnector={togglingConnectorId === selectedConnector.id}
               disablingConnectionId={disablingConnectionId}
-              wpUrl={wpUrl}
-              apiKey={apiKey}
-              onWpUrlChange={setWpUrl}
-              onApiKeyChange={setApiKey}
-              onSaveWordPress={saveWordPressConfig}
-              onDownloadPlugin={downloadPlugin}
-              properties={props}
-              logs={logs}
-              onSyncProperty={syncOne}
               autentiqueStatus={autentiqueStatusQuery.data}
               autentiqueStatusLoading={autentiqueStatusQuery.isLoading}
               onRefreshAutentiqueStatus={() => autentiqueStatusQuery.refetch()}
@@ -854,15 +694,6 @@ function ConnectorDetails({
   connections,
   togglingConnector,
   disablingConnectionId,
-  wpUrl,
-  apiKey,
-  onWpUrlChange,
-  onApiKeyChange,
-  onSaveWordPress,
-  onDownloadPlugin,
-  properties,
-  logs,
-  onSyncProperty,
   autentiqueStatus,
   autentiqueStatusLoading,
   onRefreshAutentiqueStatus,
@@ -877,15 +708,6 @@ function ConnectorDetails({
   connections: any[];
   togglingConnector: boolean;
   disablingConnectionId: string | null;
-  wpUrl: string;
-  apiKey: string;
-  onWpUrlChange: (value: string) => void;
-  onApiKeyChange: (value: string) => void;
-  onSaveWordPress: () => void;
-  onDownloadPlugin: () => void;
-  properties: any[];
-  logs: any[];
-  onSyncProperty: (propertyId: string) => void;
   autentiqueStatus?: any;
   autentiqueStatusLoading: boolean;
   onRefreshAutentiqueStatus: () => void;
@@ -936,7 +758,7 @@ function ConnectorDetails({
           ) : (
             <Button
               variant="outline"
-              disabled={togglingConnector || connector.status === "planned"}
+              disabled={togglingConnector || connector.status === "planned" || connector.id === "wordpress"}
               onClick={() => onToggleConnector(true)}
             >
               {connector.status === "planned" ? (
@@ -944,7 +766,9 @@ function ConnectorDetails({
               ) : (
                 <Power className="mr-1.5 h-4 w-4" />
               )}
-              {connector.status === "planned"
+              {connector.id === "wordpress"
+                ? "Desativado até existir site oficial"
+                : connector.status === "planned"
                 ? "Preparado para roadmap"
                 : togglingConnector
                   ? "Habilitando..."
@@ -992,17 +816,9 @@ function ConnectorDetails({
             />
           )}
           {connector.id === "wordpress" && (
-            <WordPressPanel
-              wpUrl={wpUrl}
-              apiKey={apiKey}
-              onWpUrlChange={onWpUrlChange}
-              onApiKeyChange={onApiKeyChange}
-              onSave={onSaveWordPress}
-              onDownloadPlugin={onDownloadPlugin}
-              properties={properties}
-              logs={logs}
-              onSyncProperty={onSyncProperty}
-            />
+            <p role="status" className="border-t pt-4 text-sm text-muted-foreground">
+              {WORDPRESS_DISABLED_MESSAGE}
+            </p>
           )}
         </div>
 
@@ -1111,7 +927,7 @@ function ConnectionsPanel({
 
       {!enabled && connector.status !== "planned" && (
         <div className="mb-4 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-          Este conector está desativado para o workspace. Habilite-o antes de criar novas conexões.
+          {connector.id === "wordpress" ? WORDPRESS_DISABLED_MESSAGE : "Este conector está desativado para o workspace. Habilite-o antes de criar novas conexões."}
         </div>
       )}
 
@@ -1374,153 +1190,6 @@ function AutentiquePanel({
           <code className="mt-2 block rounded bg-muted px-2 py-1 text-xs">
             /api/autentique/webhook
           </code>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function WordPressPanel({
-  wpUrl,
-  apiKey,
-  onWpUrlChange,
-  onApiKeyChange,
-  onSave,
-  onDownloadPlugin,
-  properties,
-  logs,
-  onSyncProperty,
-}: {
-  wpUrl: string;
-  apiKey: string;
-  onWpUrlChange: (value: string) => void;
-  onApiKeyChange: (value: string) => void;
-  onSave: () => void;
-  onDownloadPlugin: () => void;
-  properties: any[];
-  logs: any[];
-  onSyncProperty: (propertyId: string) => void;
-}) {
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border bg-card p-5">
-          <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
-            <Plug className="h-4 w-4" />
-            Configuração
-          </div>
-          <div className="space-y-3">
-            <div>
-              <Label>URL do site WordPress</Label>
-              <Input
-                placeholder="https://seusite.com.br"
-                value={wpUrl}
-                onChange={(event) => onWpUrlChange(event.target.value)}
-              />
-            </div>
-            <div>
-              <Label>API Key</Label>
-              <Input
-                type="password"
-                placeholder="Cole aqui a chave gerada"
-                value={apiKey}
-                onChange={(event) => onApiKeyChange(event.target.value)}
-              />
-            </div>
-            <Button onClick={onSave}>Salvar configuração</Button>
-          </div>
-        </div>
-
-        <div className="rounded-xl border bg-card p-5">
-          <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
-            <Download className="h-4 w-4" />
-            Plugin WordPress
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Baixe e instale o plugin{" "}
-            <code className="rounded bg-muted px-1.5 py-0.5 text-xs">imobiflow-sync.php</code>. Após
-            ativar, vá em <strong>Configurações → ImobiFlow Sync</strong> e cole a mesma API Key.
-          </p>
-          <Button variant="outline" onClick={onDownloadPlugin} className="mt-4">
-            <Download className="mr-1.5 h-4 w-4" />
-            Baixar plugin
-          </Button>
-        </div>
-      </div>
-
-      <div className="rounded-xl border bg-card">
-        <div className="border-b px-5 py-3 text-sm font-semibold">Imóveis</div>
-        <table className="w-full text-sm">
-          <thead className="bg-muted/30 text-left text-xs uppercase text-muted-foreground">
-            <tr>
-              <th className="px-4 py-2">Código</th>
-              <th className="px-4 py-2">Título</th>
-              <th className="px-4 py-2">WP Post</th>
-              <th className="px-4 py-2">Última sync</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {properties.map((property: any) => (
-              <tr key={property.id} className="border-t">
-                <td className="px-4 py-2 font-mono text-xs">{property.code}</td>
-                <td className="px-4 py-2">{property.title || "—"}</td>
-                <td className="px-4 py-2">
-                  {property.wp_post_id ? (
-                    <Badge variant="outline">#{property.wp_post_id}</Badge>
-                  ) : (
-                    <Badge variant="outline">não publicado</Badge>
-                  )}
-                </td>
-                <td className="px-4 py-2 text-muted-foreground">
-                  {property.wp_synced_at ? formatDateTimeBR(property.wp_synced_at) : "—"}
-                </td>
-                <td className="px-4 py-2 text-right">
-                  <Button size="sm" variant="outline" onClick={() => onSyncProperty(property.id)}>
-                    <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-                    Sincronizar
-                  </Button>
-                </td>
-              </tr>
-            ))}
-            {properties.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                  Nenhum imóvel.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="rounded-xl border bg-card">
-        <div className="border-b px-5 py-3 text-sm font-semibold">Logs de sincronização</div>
-        <div className="divide-y">
-          {logs.length === 0 && (
-            <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-              Nenhuma sincronização ainda.
-            </div>
-          )}
-          {logs.map((log: any) => (
-            <div key={log.id} className="flex items-start gap-3 px-5 py-3 text-sm">
-              {log.success ? (
-                <Check className="mt-0.5 h-4 w-4 text-success" />
-              ) : (
-                <X className="mt-0.5 h-4 w-4 text-destructive" />
-              )}
-              <div className="flex-1">
-                <div className="font-medium">
-                  {log.action}{" "}
-                  <span className="text-muted-foreground">· status {log.status_code ?? "?"}</span>
-                </div>
-                <div className="text-xs text-muted-foreground">{log.message}</div>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {formatDateTimeBR(log.created_at)}
-              </div>
-            </div>
-          ))}
         </div>
       </div>
     </div>

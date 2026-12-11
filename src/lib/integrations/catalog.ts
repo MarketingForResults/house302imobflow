@@ -93,10 +93,10 @@ export const INTEGRATION_CONNECTORS: IntegrationConnector[] = [
     id: "wordpress",
     name: "WordPress / JetEngine",
     category: "Marketing",
-    status: "enabled",
-    tagline: "Sincronização de imóveis para site institucional.",
+    status: "available",
+    tagline: "Desativado até existir um site oficial.",
     overview:
-      "Conector operacional para publicar ou atualizar imóveis no WordPress via plugin ImobiFlow Sync.",
+      "Integração desativada por autorização da House 302, que ainda não possui site WordPress.",
     icon: "W",
     accent: "bg-sky-600",
     createdBy: "ImobiFlow",

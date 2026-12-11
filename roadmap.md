@@ -14,5 +14,5 @@
 - [x] Restringir no banco descontos, homologação, pareceres, disponibilidade de parceiros, assinaturas e funções de parcelas e papéis.
 - [x] Proteger índices econômicos, usuários bloqueados, convites, signatários, documentação e exportações.
 - [x] Autenticar o retorno da Autentique — sem a chave compartilhada, o recebimento fica bloqueado; configuração do serviço foi recusada pelo usuário.
-- [ ] Restringir o destino WordPress — aguarda o endereço oficial autorizado pelo usuário; nenhuma limitação do serviço foi aplicada sem confirmação.
+- [x] Desativar WordPress por autorização do usuário: envios e reativação bloqueados, conexões existentes desativadas e credenciais locais removidas.
 - [x] Testar os bloqueios e atualizar somente os achados selecionados — 29 testes automatizados passaram; permissões verificadas com administrador, corretor, inquilino e visitante; planilha baixada e documentação master conferidas na tela; 25 achados marcados como corrigidos. Registros de teste identificados foram removidos.
