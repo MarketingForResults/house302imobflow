@@ -8,6 +8,7 @@
 - Keep recurring contract inspection appointments separate from the single capture inspection; database policies and validation enforce linked scheduling and request-only portal access.
 - Derive in-app inspection reminders from persisted appointment times while the app is open, and provide calendar exports for offline reminders; do not poll the database with permanent scheduled jobs.
 - Enforce protected financial and administrative fields with database triggers; browser controls alone do not prevent direct writes.
+- Keep the final-opinion inspection guard in a separate trigger from report-release logic so imported migrations cannot remove existing review permissions.
 - Keep internal documentation in a server-only module and return it only after validating the caller's master role; restricted copy must not ship in public assets.
 - Bind outbound invitation and signature recipients to persisted linked contacts; request-provided destinations are not an authorization source.
 - Authenticate signature callbacks with a configured shared secret before reading their bodies; unconfigured callbacks must fail closed.

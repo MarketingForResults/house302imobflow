@@ -138,6 +138,61 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_schedules: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          frequency: string
+          id: boolean
+          last_error: string | null
+          last_run_at: string | null
+          last_status: string | null
+          month_day: number | null
+          next_run_at: string | null
+          notes: string | null
+          retention_days: number
+          run_at: string
+          updated_at: string
+          updated_by: string | null
+          weekday: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          frequency?: string
+          id?: boolean
+          last_error?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          month_day?: number | null
+          next_run_at?: string | null
+          notes?: string | null
+          retention_days?: number
+          run_at?: string
+          updated_at?: string
+          updated_by?: string | null
+          weekday?: number | null
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          frequency?: string
+          id?: boolean
+          last_error?: string | null
+          last_run_at?: string | null
+          last_status?: string | null
+          month_day?: number | null
+          next_run_at?: string | null
+          notes?: string | null
+          retention_days?: number
+          run_at?: string
+          updated_at?: string
+          updated_by?: string | null
+          weekday?: number | null
+        }
+        Relationships: []
+      }
       brokers: {
         Row: {
           active: boolean
@@ -2150,6 +2205,8 @@ export type Database = {
           id: string
           property_id: string
           reminder_minutes: number
+          report_released_at: string | null
+          report_released_by: string | null
           review_notes: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -2167,6 +2224,8 @@ export type Database = {
           id?: string
           property_id: string
           reminder_minutes?: number
+          report_released_at?: string | null
+          report_released_by?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2183,6 +2242,8 @@ export type Database = {
           id?: string
           property_id?: string
           reminder_minutes?: number
+          report_released_at?: string | null
+          report_released_by?: string | null
           review_notes?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -2970,7 +3031,17 @@ export type Database = {
         | "rental_residential"
         | "rental_commercial"
         | "custom"
-      document_status: "draft" | "signed" | "cancelled"
+      document_status:
+        | "draft"
+        | "issued"
+        | "signed"
+        | "cancelled"
+        | "sent"
+        | "created"
+        | "pending"
+        | "viewed"
+        | "rejected"
+        | "pending_approval"
       interest_type: "buy" | "sell" | "rent" | "buy_rent"
       property_status:
         | "available"
@@ -3129,7 +3200,18 @@ export const Constants = {
         "rental_commercial",
         "custom",
       ],
-      document_status: ["draft", "signed", "cancelled"],
+      document_status: [
+        "draft",
+        "issued",
+        "signed",
+        "cancelled",
+        "sent",
+        "created",
+        "pending",
+        "viewed",
+        "rejected",
+        "pending_approval",
+      ],
       interest_type: ["buy", "sell", "rent", "buy_rent"],
       property_status: [
         "available",

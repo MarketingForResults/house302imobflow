@@ -16,3 +16,9 @@
 - [x] Autenticar o retorno da Autentique — sem a chave compartilhada, o recebimento fica bloqueado; configuração do serviço foi recusada pelo usuário.
 - [x] Desativar WordPress por autorização do usuário: envios e reativação bloqueados, conexões existentes desativadas e credenciais locais removidas.
 - [x] Testar os bloqueios e atualizar somente os achados selecionados — 29 testes automatizados passaram; permissões verificadas com administrador, corretor, inquilino e visitante; planilha baixada e documentação master conferidas na tela; 25 achados marcados como corrigidos. Registros de teste identificados foram removidos.
+
+# Migrations pendentes — 16 de dezembro de 2026
+- [x] Comparar migrations do projeto com o histórico e a estrutura do banco — histórico Drizzle consistente; migrations antigas já incorporadas foram conferidas por seus objetos, sem reaplicar regras superadas.
+- [x] Aplicar alterações ausentes de documentos, backups, portais e laudos preservando as proteções existentes — estados de documento, agenda de backup desativada, vencimentos até dia 31, liberação de laudo e vínculos de portal aplicados; pareceres finais protegidos por trigger separado.
+- [ ] Aplicar galeria pública de vistorias — aguarda autorização para expor fotos e endereço sem login.
+- [x] Conferir a estrutura aplicada e testar as permissões preservadas — 31 testes passaram; backups e vistorias carregaram com sessão autenticada e sem erros de execução; verificações de estrutura registradas em tests/pending-migrations.schema.sql.
