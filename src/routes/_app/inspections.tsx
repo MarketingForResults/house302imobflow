@@ -444,6 +444,34 @@ function InspectionsPage() {
     await qc.invalidateQueries({ queryKey: ["properties-inspection-pipeline"] });
   }
 
+  async function releaseReport() {
+    if (!isAdmin || !["approved", "rejected"].includes(inspection.status)) return;
+    if (!inspection.technical_notes?.trim())
+      return toast.error("Registre o parecer técnico antes de liberar o laudo");
+    const { data: { user } } = await supabase.auth.getUser();
+    const { data, error } = await upsertInspection({
+      property_id: editing.id,
+      assigned_broker_id: inspection.assigned_broker_id === "none" ? null : inspection.assigned_broker_id,
+      scheduled_at: inspection.scheduled_at || null,
+      reminder_minutes: Number(inspection.reminder_minutes ?? 60),
+      contact_notes: inspection.contact_notes || null,
+      technical_notes: inspection.technical_notes,
+      review_notes: inspection.review_notes || null,
+      status: inspection.status,
+      report_released_at: new Date().toISOString(),
+      report_released_by: user?.id ?? null,
+    }, { select: true });
+    if (error)
+      return toast.error(translatedErrorMessage(error, "Nao foi possivel liberar o laudo."));
+    if (data) {
+      setInspection(normalizeInspection(editing, data));
+      setEditing({ ...editing, property_inspections: [data] });
+      updateCachedInspection(editing.id, data);
+    }
+    toast.success("Laudo liberado para geracao e impressao");
+    await qc.invalidateQueries({ queryKey: ["properties-inspection-pipeline"] });
+  }
+
   async function uploadImages(files: FileList | null) {
     if (!files?.length) return;
     setUploading(true);
@@ -832,6 +860,20 @@ function InspectionsPage() {
               </section>
 
               <section className="rounded-md border p-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 p-3 text-sm">
+                  <div>
+                    <strong>Laudo de vistoria</strong>
+                    <p className="text-xs text-muted-foreground">
+                      {inspection.report_released_at
+                        ? `Liberado em ${new Date(inspection.report_released_at).toLocaleString("pt-BR")}`
+                        : "A liberação do laudo é independente do resultado para divulgação."}
+                    </p>
+                  </div>
+                  {inspection.report_released_at && <Badge variant="default">Liberado para gerar</Badge>}
+                  {isAdmin && ["approved", "rejected"].includes(inspection.status) && !inspection.report_released_at && (
+                    <Button size="sm" variant="outline" onClick={releaseReport}>Liberar laudo</Button>
+                  )}
+                </div>
                 <Field label="Parecer técnico da vistoria">
                   <Textarea
                     rows={5}
