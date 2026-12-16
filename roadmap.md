@@ -20,5 +20,5 @@
 # Migrations pendentes — 16 de dezembro de 2026
 - [x] Comparar migrations do projeto com o histórico e a estrutura do banco — histórico Drizzle consistente; migrations antigas já incorporadas foram conferidas por seus objetos, sem reaplicar regras superadas.
 - [x] Aplicar alterações ausentes de documentos, backups, portais e laudos preservando as proteções existentes — estados de documento, agenda de backup desativada, vencimentos até dia 31, liberação de laudo e vínculos de portal aplicados; pareceres finais protegidos por trigger separado.
-- [ ] Aplicar galeria pública de vistorias — aguarda autorização para expor fotos e endereço sem login.
+- [x] Galeria pública de vistorias não aplicada por decisão da House 302 — fotos e endereço permanecem restritos; a migration `inspection_images_public_read` não deve ser aplicada sem nova autorização explícita.
 - [x] Conferir a estrutura aplicada e testar as permissões preservadas — 31 testes passaram; backups e vistorias carregaram com sessão autenticada e sem erros de execução; verificações de estrutura registradas em tests/pending-migrations.schema.sql.

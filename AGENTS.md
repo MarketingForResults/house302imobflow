@@ -14,3 +14,4 @@
 - Authenticate signature callbacks with a configured shared secret before reading their bodies; unconfigured callbacks must fail closed.
 - Neutralize formula-leading text in spreadsheet exports while preserving numeric amounts; financial report downloads must not execute stored input.
 - Enforce unavailable integration guards in send, save and enable server actions; disabled interface controls are not an outbound security boundary.
+- Keep property inspection photos and addresses restricted; do not apply public-read gallery policies without explicit new authorization from House 302.
