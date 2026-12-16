@@ -203,6 +203,7 @@ export const PLACEHOLDER_GROUPS = {
     "inspection.contact_notes",
     "inspection.technical_notes",
     "inspection.review_notes",
+    "inspection.report_released_at",
     "inspection.photos_folder",
     "inspection.photos_count",
     "inspection.photos_url",
@@ -257,6 +258,7 @@ export const PLACEHOLDER_LABELS: Record<string, string> = {
   "inspection.contact_notes": "Registros de contato",
   "inspection.technical_notes": "Parecer técnico da vistoria",
   "inspection.review_notes": "Parecer administrativo final",
+  "inspection.report_released_at": "Data de liberação do laudo",
   "inspection.photos_folder": "Pasta das fotos da vistoria",
   "inspection.photos_count": "Quantidade de fotos da vistoria",
   "inspection.photos_url": "Link das fotos da vistoria",
@@ -701,6 +703,7 @@ export function buildPlaceholderContext(input: {
       contact_notes: input.inspection?.contact_notes ?? "",
       technical_notes: input.inspection?.technical_notes ?? "",
       review_notes: input.inspection?.review_notes ?? "",
+      report_released_at: fmtDateTime(input.inspection?.report_released_at),
       photos_folder: inspectionPhotoFolderName(input.property),
       photos_count: photoUrls.length,
       photos_url: photoGalleryUrl,
@@ -782,6 +785,7 @@ export function renderTemplate(body: string, ctx: Record<string, any>): string {
 
 export const DOCUMENT_KIND_LABEL: Record<string, string> = {
   visit_form: "Ficha de visita",
+  inspection_report: "Laudo de vistoria",
   sale_contract: "Contrato de compra e venda",
   sale_authorization: "Autorização de venda (sem exclusividade)",
   sale_authorization_exclusive: "Autorização de venda com exclusividade",
