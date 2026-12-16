@@ -184,6 +184,8 @@ function NewDocumentPage() {
       return String(dateB).localeCompare(String(dateA));
     })[0];
   }, [property]);
+  const inspectionReportReleased =
+    inspection?.report_released_at != null && ["approved", "rejected"].includes(inspection?.status);
   const inspectionBroker = useMemo(
     () => brokers.find((b: any) => b.id === inspection?.assigned_broker_id),
     [brokers, inspection?.assigned_broker_id],
@@ -332,6 +334,9 @@ function NewDocumentPage() {
 
   async function generate() {
     if (!template) return toast.error("Selecione um modelo");
+    if (template.kind === "inspection_report" && !inspectionReportReleased) {
+      return toast.error("A vistoria precisa ser aprovada ou reprovada e ter o laudo liberado antes da geração.");
+    }
     setSaving(true);
     try {
       const title = `${kindLabel(template.kind)}${property ? ` — ${property.code}` : ""}`;
@@ -435,7 +440,7 @@ function NewDocumentPage() {
                 Voltar
               </Link>
             </Button>
-            <Button onClick={generate} disabled={saving || !template}>
+            <Button onClick={generate} disabled={saving || !template || (template.kind === "inspection_report" && !inspectionReportReleased)}>
               <Download className="mr-1.5 h-4 w-4" />
               {saving ? "Gerando…" : "Gerar e baixar PDF"}
             </Button>
@@ -479,6 +484,13 @@ function NewDocumentPage() {
                   ))}
                 </SelectContent>
               </Select>
+              {template?.kind === "inspection_report" && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {inspectionReportReleased
+                    ? "Laudo liberado, independentemente de o imóvel estar aprovado ou reprovado para divulgação."
+                    : "Para gerar o laudo, selecione um imóvel com vistoria aprovada ou reprovada e libere o documento na tela Vistorias."}
+                </p>
+              )}
             </div>
             <div className="grid gap-3 grid-cols-2">
               <div>
