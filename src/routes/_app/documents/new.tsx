@@ -19,6 +19,7 @@ import {
   DOCUMENT_KIND_LABEL,
   buildPlaceholderContext,
   missingTemplateFields,
+  templateGenerationProblems,
   PLACEHOLDER_LABELS,
   renderTemplate,
   richTextToPlainText,
@@ -59,6 +60,8 @@ function NewDocumentPage() {
   const [discountType, setDiscountType] = useState<string>("none");
   const [discountValue, setDiscountValue] = useState<string>("");
   const [deadlineDays, setDeadlineDays] = useState<string>("");
+  const [amountWords, setAmountWords] = useState("");
+  const [commissionPct, setCommissionPct] = useState("");
   const [witness1Name, setWitness1Name] = useState("");
   const [witness1Cpf, setWitness1Cpf] = useState("");
   const [witness2Name, setWitness2Name] = useState("");
@@ -213,12 +216,14 @@ function NewDocumentPage() {
       witness2: { name: witness2Name, cpf: witness2Cpf },
       settings,
       values: {
-        amount: discount.net || undefined,
+        amount: amount !== "" ? discount.net : undefined,
+        amount_words: amountWords,
+        commission_pct: commissionPct !== "" ? Number(commissionPct) : undefined,
         gross_amount: amount ? discount.gross : undefined,
         discount_type: discount.type,
         discount_value: discount.value,
         discount_amount: discount.amount,
-        amount_after_discount: discount.net || undefined,
+        amount_after_discount: amount !== "" ? discount.net : undefined,
         deadline_days: deadlineDays ? Number(deadlineDays) : undefined,
       },
     });
@@ -242,6 +247,8 @@ function NewDocumentPage() {
     discountType,
     discountValue,
     deadlineDays,
+    amountWords,
+    commissionPct,
   ]);
   const discount = useMemo(
     () => calculateDiscount(amount, discountType, discountValue),
@@ -257,6 +264,10 @@ function NewDocumentPage() {
     [template, ctx],
   );
   const isInspectionModel = /vistoria|laudo/i.test(`${template?.name ?? ""} ${template?.kind ?? ""}`);
+  const generationProblems = useMemo(
+    () => templateGenerationProblems(template?.body ?? "", ctx),
+    [template, ctx],
+  );
   const kindLabelById = useMemo(
     () => Object.fromEntries(documentKinds.map((kind: any) => [kind.id, kind.label])),
     [documentKinds],
@@ -342,6 +353,7 @@ function NewDocumentPage() {
 
   async function generate() {
     if (!template) return toast.error("Selecione um modelo");
+    if (generationProblems.length) return toast.error("Complete ou corrija os campos indicados na pré-visualização antes de gerar o documento.");
     if (template.kind === "inspection_report" && !inspectionReportReleased) {
       return toast.error("A vistoria precisa ser aprovada ou reprovada e ter o laudo liberado antes da geração.");
     }
@@ -448,7 +460,7 @@ function NewDocumentPage() {
                 Voltar
               </Link>
             </Button>
-            <Button onClick={generate} disabled={saving || !template || (template.kind === "inspection_report" && !inspectionReportReleased)}>
+            <Button onClick={generate} disabled={saving || !template || generationProblems.length > 0 || (template.kind === "inspection_report" && !inspectionReportReleased)}>
               <Download className="mr-1.5 h-4 w-4" />
               {saving ? "Gerando…" : "Gerar e baixar PDF"}
             </Button>
@@ -693,6 +705,14 @@ function NewDocumentPage() {
                 />
               </div>
             </div>
+            <div>
+              <Label htmlFor="document-amount-words" className="mb-1.5 block text-xs">Valor por extenso</Label>
+              <Input id="document-amount-words" value={amountWords} onChange={(event) => setAmountWords(event.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="document-commission" className="mb-1.5 block text-xs">Comissão (%)</Label>
+              <Input id="document-commission" type="number" value={commissionPct} onChange={(event) => setCommissionPct(event.target.value)} />
+            </div>
             {formatDiscountLabel(discount) && (
               <div className="rounded border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
                 {formatDiscountLabel(discount)}. Valor final:{" "}
@@ -715,6 +735,7 @@ function NewDocumentPage() {
               {missingFields.length > 0 && (
                 <p className="mt-2">Campos sem informação: {missingFields.map((path) => PLACEHOLDER_LABELS[path] ?? path).join(", ")}. Selecione o cadastro correspondente ou complete esses dados antes de gerar.</p>
               )}
+              {generationProblems.length > 0 && <p className="mt-2 font-medium">Geração bloqueada até completar ou corrigir os campos: {generationProblems.join("; ")}.</p>}
             </div>
           )}
           {rendered ? (

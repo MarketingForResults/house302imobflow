@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildPlaceholderContext, missingTemplateFields, renderTemplate, suggestTemplatePlaceholders } from "../src/lib/doc-placeholders";
+import { ALL_PLACEHOLDERS, DEFAULT_DOCUMENT_KINDS, analyzeTemplateFields, buildPlaceholderContext, missingTemplateFields, renderTemplate, suggestTemplatePlaceholders, templateGenerationProblems } from "../src/lib/doc-placeholders";
 
 describe("Preenchimento de documentos com os cadastros selecionados", () => {
   test("atualiza cliente e imóvel sem reaproveitar o conteúdo da seleção anterior", () => {
@@ -33,5 +33,38 @@ describe("Preenchimento de documentos com os cadastros selecionados", () => {
   });
   test("importação não inventa o papel de um cliente genérico", () => {
     expect(suggestTemplatePlaceholders("Cliente: ____\nCPF: ____")).toBe("Cliente: ____\nCPF: ____");
+  });
+});
+
+describe("Regra comum a todas as modalidades de modelo", () => {
+  for (const kind of [...DEFAULT_DOCUMENT_KINDS.map((kind) => kind.id), "modalidade_criada_pelo_usuario"]) {
+    test(`${kind}: conserva cláusulas e atualiza somente os campos variáveis`, () => {
+      const body = "<p>CLÁUSULA PADRÃO: condições permanecem iguais.</p><p>{{buyer.full_name}} / {{seller.full_name}} / {{property.code}}</p>";
+      for (const suffix of ["A", "B"]) {
+        const ctx = buildPlaceholderContext({ buyer: { full_name: `Comprador ${suffix}` }, seller: { full_name: `Vendedor ${suffix}` }, property: { code: `IMB-${suffix}` } });
+        expect(templateGenerationProblems(body, ctx)).toEqual([]);
+        expect(renderTemplate(body, ctx)).toBe(`<p>CLÁUSULA PADRÃO: condições permanecem iguais.</p><p>Comprador ${suffix} / Vendedor ${suffix} / IMB-${suffix}</p>`);
+      }
+      expect(body).toContain("{{buyer.full_name}}");
+    });
+  }
+  test("reconhece todos os campos oferecidos pelo editor", () => {
+    const body = ALL_PLACEHOLDERS.map((path) => `{{${path}}}`).join(" ");
+    expect(analyzeTemplateFields(body).invalidFields).toEqual([]);
+    expect(analyzeTemplateFields(body).fields.length).toBe(ALL_PLACEHOLDERS.length);
+  });
+  test("recusa campos desconhecidos, inválidos e sem fechamento", () => {
+    expect(templateGenerationProblems("{{client.full_name}} {{owner.nome-inexistente}} {{owner.cpf", {})).toEqual([
+      "Campo não reconhecido: {{client.full_name}}", "Campo não reconhecido: {{owner.nome-inexistente}}", "Campo automático sem fechamento }}",
+    ]);
+  });
+  test("impede geração incompleta e permite zero ou modelo inteiramente fixo", () => {
+    expect(templateGenerationProblems("{{owner.full_name}}", { owner: { full_name: "   " } })).toEqual(["Sem informação: Nome completo do locador"]);
+    expect(templateGenerationProblems("{{values.amount}}", { values: { amount: 0 } })).toEqual([]);
+    expect(templateGenerationProblems("Cláusula fixa sem variáveis.", {})).toEqual([]);
+  });
+  test("preenche valor por extenso e comissão informados", () => {
+    const ctx = buildPlaceholderContext({ values: { amount: 0, amount_words: "zero reais", commission_pct: 10 } });
+    expect(renderTemplate("{{values.amount}} / {{values.amount_words}} / {{values.commission_pct}}", ctx)).toBe("R$ 0,00 / zero reais / 10%");
   });
 });

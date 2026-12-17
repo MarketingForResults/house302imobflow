@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/page-metadata";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChangeEvent, KeyboardEvent, useRef, useState } from "react";
+import { ChangeEvent, KeyboardEvent, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import {
   PLACEHOLDER_LABELS,
   sanitizeRichTextHtml,
   suggestTemplatePlaceholders,
+  analyzeTemplateFields,
 } from "@/lib/doc-placeholders";
 import { translatedErrorMessage } from "@/lib/error-messages";
 import { toast } from "sonner";
@@ -101,8 +102,14 @@ function TemplatesPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const imageRef = useRef<HTMLInputElement>(null);
   const bodyDraftRef = useRef("");
+  const [draftBody, setDraftBody] = useState("");
+  const fieldAnalysis = analyzeTemplateFields(draftBody);
   const [editing, setEditing] = useState<any | null>(null);
   const [editorVersion, setEditorVersion] = useState(0);
+  const editorMarkup = useMemo(
+    () => ({ __html: sanitizeRichTextHtml(bodyDraftRef.current) }),
+    [editorVersion],
+  );
   const [importing, setImporting] = useState(false);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [newKindName, setNewKindName] = useState("");
@@ -142,6 +149,7 @@ function TemplatesPage() {
 
   function openEditor(template: any) {
     bodyDraftRef.current = template.body ?? "";
+    setDraftBody(bodyDraftRef.current);
     setImportPreview(null);
     setEditing(template);
     setEditorVersion((version) => version + 1);
@@ -259,6 +267,11 @@ function TemplatesPage() {
         editorRef.current?.innerHTML ?? bodyDraftRef.current ?? editing.body ?? "",
       ),
     };
+    const analysis = analyzeTemplateFields(payload.body);
+    if (!payload.body.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim())
+      return toast.error("Escreva o texto padrão do modelo antes de salvar.");
+    if (analysis.invalidFields.length || analysis.unclosedField)
+      return toast.error("Corrija os campos automáticos não reconhecidos ou sem fechamento antes de salvar.");
     if (payload.id) {
       const { error } = await supabase
         .from("document_templates")
@@ -294,6 +307,7 @@ function TemplatesPage() {
     editorRef.current?.focus();
     document.execCommand(command, false, value);
     bodyDraftRef.current = editorRef.current?.innerHTML ?? bodyDraftRef.current;
+    setDraftBody(bodyDraftRef.current);
   }
 
   function insertLink() {
@@ -361,11 +375,13 @@ function TemplatesPage() {
     const token = ` {{${placeholder}}} `;
     if (!document.execCommand("insertText", false, token)) {
       bodyDraftRef.current = `${editorRef.current?.innerHTML ?? bodyDraftRef.current ?? editing.body ?? ""}${token}`;
+      setDraftBody(bodyDraftRef.current);
       setEditing((current: any) => ({ ...current, body: bodyDraftRef.current }));
       setEditorVersion((version) => version + 1);
       return;
     }
     bodyDraftRef.current = editorRef.current?.innerHTML ?? bodyDraftRef.current;
+    setDraftBody(bodyDraftRef.current);
   }
 
   async function extractText(file: File) {
@@ -415,6 +431,7 @@ function TemplatesPage() {
     if (!importPreview) return;
     const body = importPreview.body;
     bodyDraftRef.current = body;
+    setDraftBody(body);
     setEditing((current: any) => ({
       ...(current ?? {}),
       name: current?.name || importPreview.fileName.replace(/\.[^.]+$/, ""),
@@ -771,10 +788,11 @@ function TemplatesPage() {
                     aria-multiline="true"
                     suppressContentEditableWarning
                     className="min-h-[420px] bg-background p-4 text-sm leading-relaxed outline-none [&_a]:text-primary [&_a]:underline [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_img]:my-3 [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:bg-muted/40 [&_th]:p-2 [&_ul]:list-disc"
-                    dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(bodyDraftRef.current) }}
+                    dangerouslySetInnerHTML={editorMarkup}
                     onKeyDown={handleEditorKeyDown}
                     onInput={(event) => {
                       bodyDraftRef.current = event.currentTarget.innerHTML;
+                      setDraftBody(bodyDraftRef.current);
                     }}
                   />
                 </div>
@@ -784,11 +802,18 @@ function TemplatesPage() {
                   documento, sem alterar o modelo original.
                 </p>
               </div>
+              <div role="status" className="mt-3 rounded border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <p>{fieldAnalysis.fields.length} campos automáticos distintos neste modelo. O texto padrão será preservado em todas as gerações.</p>
+                {fieldAnalysis.fields.length === 0 && <p className="mt-2">Sem campos automáticos: todo o conteúdo ficará fixo. Insira campos somente nos pontos que devem variar.</p>}
+                {fieldAnalysis.invalidFields.length > 0 && <p className="mt-2">Campos não reconhecidos: {fieldAnalysis.invalidFields.map((field) => `{{${field}}}`).join(", ")}. Substitua-os pelos Campos automáticos disponíveis.</p>}
+                {fieldAnalysis.unclosedField && <p className="mt-2">Existe um campo automático sem fechamento {"}}"}. Corrija antes de salvar.</p>}
+                <p className="mt-2">Nomes, datas, endereços e valores escritos sem campos automáticos continuam fixos. Revise esses trechos sem alterar as cláusulas padrão.</p>
+              </div>
               <div className="mt-3 flex justify-end gap-2">
                 <Button variant="ghost" onClick={() => setEditing(null)}>
                   Cancelar
                 </Button>
-                <Button onClick={save}>Salvar modelo</Button>
+                <Button onClick={save} disabled={fieldAnalysis.invalidFields.length > 0 || fieldAnalysis.unclosedField}>Salvar modelo</Button>
               </div>
             </div>
           ) : (
@@ -809,7 +834,7 @@ function TemplatesPage() {
                   <tbody>
                     {templates.map((template: any) => (
                       <tr key={template.id} className="border-t hover:bg-muted/30">
-                        <td className="px-4 py-2">{template.name}</td>
+                        <td className="px-4 py-2">{template.name}<p className="mt-1 text-xs text-muted-foreground">{analyzeTemplateFields(template.body ?? "").fields.length} campos automáticos{analyzeTemplateFields(template.body ?? "").invalidFields.length || analyzeTemplateFields(template.body ?? "").unclosedField ? " — revisar campos" : " — texto padrão preservado"}</p></td>
                         <td className="px-4 py-2 text-xs">{kindLabel(template.kind)}</td>
                         <td className="px-4 py-2 text-right">
                           <Button variant="ghost" size="sm" onClick={() => openEditor(template)}>

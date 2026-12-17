@@ -225,6 +225,26 @@ export const PLACEHOLDER_GROUPS = {
 
 export const ALL_PLACEHOLDERS = Object.values(PLACEHOLDER_GROUPS).flat();
 
+// Shared by every document modality, including user-created kinds.
+export function analyzeTemplateFields(body: string) {
+  const fields = [...new Set(Array.from(body.matchAll(/\{\{([^{}]*)\}\}/g), (match) => match[1]!.trim()))];
+  const supported = new Set<string>(ALL_PLACEHOLDERS);
+  const invalidFields = fields.filter((field) => !supported.has(field));
+  const unclosedField = body.replace(/\{\{[^{}]*\}\}/g, "").includes("{{");
+  return { fields, invalidFields, unclosedField };
+}
+
+export function templateGenerationProblems(body: string, ctx: Record<string, any>): string[] {
+  const analysis = analyzeTemplateFields(body);
+  return [
+    ...analysis.invalidFields.map((field) => `Campo não reconhecido: {{${field}}}`),
+    ...(analysis.unclosedField ? ["Campo automático sem fechamento }}"] : []),
+    ...missingTemplateFields(body, ctx)
+      .filter((field) => !analysis.invalidFields.includes(field))
+      .map((field) => `Sem informação: ${PLACEHOLDER_LABELS[field] ?? field}`),
+  ];
+}
+
 // Infer only explicit parties; a generic "cliente" does not identify its role.
 export function suggestTemplatePlaceholders(value: string): string {
   let result = value;
@@ -798,7 +818,7 @@ export function missingTemplateFields(body: string, ctx: Record<string, any>): s
   const paths = Array.from(body.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g), (match) => match[1]!);
   return [...new Set(paths)].filter((path) => {
     const value = path.split(".").reduce<any>((current, key) => current?.[key], ctx);
-    return value == null || value === "";
+    return value == null || (typeof value === "string" && value.trim() === "");
   });
 }
 

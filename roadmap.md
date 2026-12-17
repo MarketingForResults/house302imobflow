@@ -1,5 +1,10 @@
 # Revisão de cadastros e segurança
 
+# Padronização de todos os modelos — 17 de dezembro de 2026
+- [x] Conferir os campos dos sete modelos cadastrados e aplicar validação compartilhada a todas as modalidades.
+- [x] Impedir geração com campos sem dados ou inválidos, orientar a criação e manter cláusulas e documentos anteriores intactos.
+- [x] Testar as regras e conferir todos os modelos na tela — sete modelos conferidos; modelo temporário removido.
+
 # Reutilização dos modelos — 17 de dezembro de 2026
 - [x] Testar criação, gravação e reabertura de um modelo com texto fixo e campos variáveis; corrigir atualização da lista e dos modelos disponíveis para geração.
 - [x] Gerar e conferir dois PDFs com o mesmo modelo e seleções diferentes, preservando o texto padrão e o modelo original.
@@ -34,3 +39,8 @@
 - [x] Aplicar alterações ausentes de documentos, backups, portais e laudos preservando as proteções existentes — estados de documento, agenda de backup desativada, vencimentos até dia 31, liberação de laudo e vínculos de portal aplicados; pareceres finais protegidos por trigger separado.
 - [x] Galeria pública de vistorias não aplicada por decisão da House 302 — fotos e endereço permanecem restritos; a migration `inspection_images_public_read` não deve ser aplicada sem nova autorização explícita.
 - [x] Conferir a estrutura aplicada e testar as permissões preservadas — 31 testes passaram; backups e vistorias carregaram com sessão autenticada e sem erros de execução; verificações de estrutura registradas em tests/pending-migrations.schema.sql.
+
+# Experiência da galeria de imagens
+- [x] Conferir a página do link e manter as restrições de acesso existentes.
+- [x] Apresentar fotos em carrossel, com ampliação e fechamento, e vídeos em seção separada.
+- [x] Conferir a interação na tela — 50 fotos reais, setas, miniaturas, ampliação e fechamento em computador e celular; seção de vídeo validada com dado simulado, pois IMB-00007 não possui vídeo cadastrado.
