@@ -772,6 +772,14 @@ export function buildPlaceholderContext(input: {
   };
 }
 
+export function missingTemplateFields(body: string, ctx: Record<string, any>): string[] {
+  const paths = Array.from(body.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g), (match) => match[1]!);
+  return [...new Set(paths)].filter((path) => {
+    const value = path.split(".").reduce<any>((current, key) => current?.[key], ctx);
+    return value == null || value === "";
+  });
+}
+
 export function renderTemplate(body: string, ctx: Record<string, any>): string {
   const shouldEscapeHtml = /<[a-z][\s\S]*>/i.test(body);
   return body.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_m, path: string) => {

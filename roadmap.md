@@ -1,5 +1,11 @@
 # Revisão de cadastros e segurança
 
+# Preenchimento do laudo — 17 de dezembro de 2026
+- [x] Conferir o modelo salvo e distinguir textos fixos de campos automáticos.
+- [x] Carregar todos os campos do imóvel e informar campos automáticos sem dados na pré-visualização.
+- [x] Validar a troca dos cadastros na tela e os testes de preenchimento — 35 testes passaram; modelo real conferido sem salvar documentos.
+- [x] Normalizar os trechos fixos do modelo de vistoria com os dados selecionados — modelo residencial atualizado e conferido na tela com proprietário, inquilino, imóvel e pareceres; documentos anteriores preservados.
+
 - [x] Reproduzir a falha e sincronizar os campos ausentes dos cadastros e vistorias.
 - [x] Corrigir gravações inconsistentes e revisar o acesso aos dados pessoais.
 - [x] Aplicar a atualização de segurança dos pacotes indicada pela plataforma.

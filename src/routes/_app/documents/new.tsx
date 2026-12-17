@@ -18,6 +18,8 @@ import {
   DEFAULT_DOCUMENT_KINDS,
   DOCUMENT_KIND_LABEL,
   buildPlaceholderContext,
+  missingTemplateFields,
+  PLACEHOLDER_LABELS,
   renderTemplate,
   richTextToPlainText,
   sanitizeRichTextHtml,
@@ -84,15 +86,16 @@ function NewDocumentPage() {
   });
   const { data: propertiesData = [] } = useQuery({
     queryKey: ["properties-min"],
-    queryFn: async () =>
-      (
-        await supabase
+    queryFn: async () => {
+      const { data, error } = await supabase
           .from("properties")
           .select(
-            "id, code, title, description, address, neighborhood, city, state, type, status, area_m2, bedrooms, bathrooms, suites, parking_spaces, price, property_images(id, image_url, sort_order, is_cover, created_at), property_inspections(*)",
+            "*, property_images(id, image_url, sort_order, is_cover, created_at), property_inspections(*)",
           )
-          .order("code", { ascending: false })
-      ).data ?? [],
+          .order("code", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
   });
   const { data: rentalContractsData = [] } = useQuery({
     queryKey: ["rental-contracts-doc"],
@@ -249,6 +252,11 @@ function NewDocumentPage() {
     () => (template ? renderTemplate(template.body ?? "", ctx) : ""),
     [template, ctx],
   );
+  const missingFields = useMemo(
+    () => missingTemplateFields(template?.body ?? "", ctx),
+    [template, ctx],
+  );
+  const isInspectionModel = /vistoria|laudo/i.test(`${template?.name ?? ""} ${template?.kind ?? ""}`);
   const kindLabelById = useMemo(
     () => Object.fromEntries(documentKinds.map((kind: any) => [kind.id, kind.label])),
     [documentKinds],
@@ -695,8 +703,23 @@ function NewDocumentPage() {
         </div>
         <div className="lg:col-span-2 rounded-lg border bg-card p-5">
           <h3 className="mb-3 text-sm font-semibold">Pré-visualização</h3>
+          {template && (
+            <div className="mb-3 rounded border bg-muted/30 p-3 text-xs text-muted-foreground" role="status">
+              <p>Somente os campos automáticos do modelo mudam ao selecionar os cadastros. Textos digitados diretamente no modelo permanecem iguais.</p>
+              {owner && !/\{\{\s*owner\./.test(template.body ?? "") && (
+                <p className="mt-2">Este modelo não contém campos automáticos do proprietário selecionado. Inclua-os em Documentos → Modelos para exibir seus dados no texto.</p>
+              )}
+              {isInspectionModel && (
+                <p className="mt-2">Confira data, unidade, pareceres e fotos: use os campos automáticos da vistoria e do imóvel em Documentos → Modelos. O cadastro de um cliente não altera os pareceres da vistoria.</p>
+              )}
+              {missingFields.length > 0 && (
+                <p className="mt-2">Campos sem informação: {missingFields.map((path) => PLACEHOLDER_LABELS[path] ?? path).join(", ")}. Selecione o cadastro correspondente ou complete esses dados antes de gerar.</p>
+              )}
+            </div>
+          )}
           {rendered ? (
             <div
+              data-testid="document-preview"
               className="max-h-[60vh] overflow-auto rounded bg-muted/30 p-4 text-sm leading-relaxed [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:list-disc"
               dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(rendered) }}
             />
