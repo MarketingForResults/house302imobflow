@@ -1,5 +1,11 @@
 # Revisão de cadastros e segurança
 
+# Reutilização dos modelos — 17 de dezembro de 2026
+- [x] Testar criação, gravação e reabertura de um modelo com texto fixo e campos variáveis; corrigir atualização da lista e dos modelos disponíveis para geração.
+- [x] Gerar e conferir dois PDFs com o mesmo modelo e seleções diferentes, preservando o texto padrão e o modelo original.
+- [x] Conferir os campos dos modelos ativos e remover somente os registros de teste criados nesta verificação — nenhum registro de teste remanescente.
+- [x] Conferir importação, consulta, download, assinatura e homologação por leitura; testar importação de TXT e corrigir sugestões de campos sem papel identificado. Consulta e envio usam o conteúdo já gerado, sem reaplicar alterações posteriores do modelo.
+
 # Preenchimento do laudo — 17 de dezembro de 2026
 - [x] Conferir o modelo salvo e distinguir textos fixos de campos automáticos.
 - [x] Carregar todos os campos do imóvel e informar campos automáticos sem dados na pré-visualização.

@@ -225,6 +225,28 @@ export const PLACEHOLDER_GROUPS = {
 
 export const ALL_PLACEHOLDERS = Object.values(PLACEHOLDER_GROUPS).flat();
 
+// Infer only explicit parties; a generic "cliente" does not identify its role.
+export function suggestTemplatePlaceholders(value: string): string {
+  let result = value;
+  const parties = [
+    ["proprietário|proprietario|locador", "owner"],
+    ["inquilino|locatário|locatario", "tenant"],
+    ["comprador", "buyer"],
+    ["vendedor", "seller"],
+    ["fiador", "guarantor"],
+    ["corretor", "broker"],
+  ];
+  for (const [names, group] of parties) {
+    result = result.replace(new RegExp(`cpf d[oa] (?:${names})\\s*:\\s*[_ .]{3,}`, "gi"), `CPF: {{${group}.cpf}}`);
+    result = result.replace(new RegExp(`(nome(?: completo)? d[oa] (?:${names})|${names})\\s*:\\s*[_ .]{3,}`, "gi"), `$1: {{${group}.full_name}}`);
+  }
+  return result
+    .replace(/(endere[cç]o do im[oó]vel|im[oó]vel)\s*:\s*[_ .]{3,}/gi, "$1: {{property.address}}")
+    .replace(/(c[oó]digo do im[oó]vel)\s*:\s*[_ .]{3,}/gi, "$1: {{property.code}}")
+    .replace(/creci\s*:\s*[_ .]{3,}/gi, "CRECI: {{broker.creci}}")
+    .replace(/(data|data atual)\s*:\s*[_ ./-]{3,}/gi, "$1: {{date.today}}");
+}
+
 export const PLACEHOLDER_LABELS: Record<string, string> = {
   "property.code": "Código do imóvel",
   "property.title": "Título do imóvel",

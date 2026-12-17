@@ -33,6 +33,7 @@ import {
   PLACEHOLDER_GROUPS,
   PLACEHOLDER_LABELS,
   sanitizeRichTextHtml,
+  suggestTemplatePlaceholders,
 } from "@/lib/doc-placeholders";
 import { translatedErrorMessage } from "@/lib/error-messages";
 import { toast } from "sonner";
@@ -88,23 +89,6 @@ function stripRtf(value: string) {
     .trim();
 }
 
-function suggestPlaceholders(value: string) {
-  return value
-    .replace(
-      /(nome(?: completo)? do cliente|cliente)\s*:\s*[_\s.]{3,}/gi,
-      "$1: {{client.full_name}}",
-    )
-    .replace(/cpf(?: do cliente)?\s*:\s*[_\s.]{3,}/gi, "CPF: {{client.cpf}}")
-    .replace(/(endere[cç]o do im[oó]vel|im[oó]vel)\s*:\s*[_\s.]{3,}/gi, "$1: {{property.address}}")
-    .replace(/(c[oó]digo do im[oó]vel)\s*:\s*[_\s.]{3,}/gi, "$1: {{property.code}}")
-    .replace(
-      /(nome(?: completo)? do corretor|corretor)\s*:\s*[_\s.]{3,}/gi,
-      "$1: {{broker.full_name}}",
-    )
-    .replace(/creci\s*:\s*[_\s.]{3,}/gi, "CRECI: {{broker.creci}}")
-    .replace(/(data|data atual)\s*:\s*[_\s./-]{3,}/gi, "$1: {{date.today}}");
-}
-
 type ImportPreview = {
   fileName: string;
   body: string;
@@ -127,7 +111,7 @@ function TemplatesPage() {
     Object.keys(PLACEHOLDER_GROUPS)[0],
   );
 
-  const { data: templates = [], refetch } = useQuery({
+  const { data: templates = [] } = useQuery({
     queryKey: ["document_templates"],
     queryFn: async () =>
       (
@@ -289,8 +273,10 @@ function TemplatesPage() {
     }
     toast.success("Modelo salvo");
     setEditing(null);
-    refetch();
-    qc.invalidateQueries({ queryKey: ["document_templates"] });
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["document_templates"] }),
+      qc.invalidateQueries({ queryKey: ["templates-active"] }),
+    ]);
   }
 
   async function remove(id: string) {
@@ -298,7 +284,10 @@ function TemplatesPage() {
     const { error } = await supabase.from("document_templates").delete().eq("id", id);
     if (error)
       return toast.error(translatedErrorMessage(error, "Nao foi possivel excluir o modelo."));
-    refetch();
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["document_templates"] }),
+      qc.invalidateQueries({ queryKey: ["templates-active"] }),
+    ]);
   }
 
   function runEditorCommand(command: string, value?: string) {
@@ -412,7 +401,7 @@ function TemplatesPage() {
         .replace(/[ \t]+/g, " ")
         .trim();
       if (!extracted) throw new Error("Não foi possível reconhecer texto neste arquivo.");
-      const body = textToEditorHtml(suggestPlaceholders(extracted));
+      const body = textToEditorHtml(suggestTemplatePlaceholders(extracted));
       setImportPreview({ fileName: file.name, body, text: extracted });
       toast.success("Documento reconhecido. Confira a pré-visualização antes de aplicar.");
     } catch (error: any) {
@@ -777,6 +766,9 @@ function TemplatesPage() {
                     key={editorVersion}
                     ref={editorRef}
                     contentEditable
+                    role="textbox"
+                    aria-label="Conteúdo do modelo"
+                    aria-multiline="true"
                     suppressContentEditableWarning
                     className="min-h-[420px] bg-background p-4 text-sm leading-relaxed outline-none [&_a]:text-primary [&_a]:underline [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_img]:my-3 [&_img]:max-w-full [&_li]:ml-5 [&_ol]:list-decimal [&_p]:mb-2 [&_table]:my-3 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:bg-muted/40 [&_th]:p-2 [&_ul]:list-disc"
                     dangerouslySetInnerHTML={{ __html: sanitizeRichTextHtml(bodyDraftRef.current) }}
@@ -787,8 +779,9 @@ function TemplatesPage() {
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] text-muted-foreground">
-                  Use os campos automáticos ao lado para preencher dados do imóvel, cliente e
-                  corretor ao gerar o documento.
+                  Escreva uma única vez o texto padrão. Insira os campos automáticos ao lado
+                  somente onde os dados devem variar: eles serão substituídos ao gerar cada
+                  documento, sem alterar o modelo original.
                 </p>
               </div>
               <div className="mt-3 flex justify-end gap-2">
